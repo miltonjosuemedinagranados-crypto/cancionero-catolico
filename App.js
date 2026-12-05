@@ -1,0 +1,68 @@
+import React, { useEffect } from 'react';
+import { View, StatusBar, Platform } from 'react-native';
+import { RouterProvider, useRouter } from './src/router';
+import { StoreProvider } from './src/store';
+import Splash from './src/components/Splash';
+import TabBar from './src/components/TabBar';
+import Inicio from './src/screens/Inicio';
+import Seccion from './src/screens/Seccion';
+import Favoritos from './src/screens/Favoritos';
+import Esquemas from './src/screens/Esquemas';
+import Cancion from './src/screens/Cancion';
+import EditarCanto from './src/screens/EditarCanto';
+import Componer from './src/screens/Componer';
+import { c } from './src/theme';
+
+const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos'];
+
+function Pantalla() {
+  const { path } = useRouter();
+  const p = path.split('/').filter(Boolean);
+  switch (p[0]) {
+    case 'seccion': return <Seccion key={p[1]} id={p[1]} />;
+    case 'cancion': return <Cancion key={p[1]} id={p[1]} />;
+    case 'componer': return <Componer key={'componer' + (p[1] || '')} cantoId={p[1]} />;
+    case 'agregar': return <EditarCanto key="nuevo" />;
+    case 'editar': return <EditarCanto key={p[1]} id={p[1]} />;
+    case 'esquemas': return <Esquemas />;
+    case 'favoritos': return <Favoritos />;
+    default: return <Inicio />;
+  }
+}
+
+function Raiz() {
+  const { path } = useRouter();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ flex: 1 }}>
+        <Pantalla />
+      </View>
+      {RUTAS_CON_TABS.includes(path) && <TabBar />}
+    </View>
+  );
+}
+
+export default function App() {
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      document.title = 'Cancionero Católico';
+      if (!document.getElementById('fuentes-laetare')) {
+        const l = document.createElement('link');
+        l.id = 'fuentes-laetare';
+        l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap';
+        document.head.appendChild(l);
+      }
+      document.body.style.backgroundColor = c.bg;
+    }
+  }, []);
+  return (
+    <RouterProvider>
+      <StoreProvider>
+        <StatusBar barStyle="light-content" backgroundColor={c.bg} />
+        <Raiz />
+        <Splash />
+      </StoreProvider>
+    </RouterProvider>
+  );
+}

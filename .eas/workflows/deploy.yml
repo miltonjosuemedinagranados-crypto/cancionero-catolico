@@ -1,0 +1,13 @@
+# Despliega la web en EAS Hosting cada vez que se sube un cambio a GitHub.
+#   rama main     -> producción (https://<tu-proyecto>.expo.app)
+#   rama preview  -> URL de prueba (no toca producción)
+name: Deploy web
+on:
+  push:
+    branches: ['main', 'preview']
+jobs:
+  deploy_web:
+    name: Deploy web
+    type: deploy
+    params:
+      prod: ${{ github.ref_name == 'main' }}

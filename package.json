@@ -1,0 +1,22 @@
+{
+  "name": "cancionero-catolico",
+  "version": "2.0.0",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "build:web": "expo export --platform web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "*",
+    "@expo/vector-icons": "*",
+    "abcjs": "^6.4.0",
+    "expo": "~57.0.0",
+    "opensheetmusicdisplay": "^1.9.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "~0.86.0",
+    "react-native-web": "~0.21.0"
+  }
+}

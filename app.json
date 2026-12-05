@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Cancionero Católico",
+    "slug": "cancionero-catolico",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/logos/laetare-claro.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#142B45"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

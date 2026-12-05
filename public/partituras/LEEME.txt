@@ -1,0 +1,1 @@
+Partituras en PDF, imagen o MusicXML. Se enlazan desde src/data/cantos.js (campo partitura).
