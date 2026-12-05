@@ -64,6 +64,24 @@ export default function App() {
   useEffect(() => {
     if (Platform.OS === 'web') {
       document.title = 'Cancionero Católico';
+      // Instalable como app (PWA): manifiesto, color del sistema, icono de iOS y service worker.
+      const meta = (tag, attrs) => {
+        const k = attrs.rel || attrs.name;
+        if (document.head.querySelector(tag + '[' + (attrs.rel ? 'rel' : 'name') + '="' + k + '"]')) return;
+        const el = document.createElement(tag);
+        Object.keys(attrs).forEach((a) => el.setAttribute(a, attrs[a]));
+        document.head.appendChild(el);
+      };
+      meta('link', { rel: 'manifest', href: '/manifest.json' });
+      meta('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });
+      meta('meta', { name: 'theme-color', content: '#142B45' });
+      meta('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+      meta('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+      meta('meta', { name: 'apple-mobile-web-app-title', content: 'Cancionero' });
+      meta('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
       if (!document.getElementById('fuentes-laetare')) {
         const l = document.createElement('link');
         l.id = 'fuentes-laetare';
