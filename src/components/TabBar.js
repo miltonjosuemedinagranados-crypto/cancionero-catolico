@@ -9,6 +9,7 @@ const TABS = [
   { ruta: '/', label: 'Cantos', icono: 'music-note' },
   { ruta: '/esquemas', label: 'Esquemas', icono: 'format-list-bulleted' },
   { ruta: '/favoritos', label: 'Favoritos', icono: 'heart-outline' },
+  { ruta: '/equipo', label: 'Grupo', icono: 'account-group' },
 ];
 
 export default function TabBar() {

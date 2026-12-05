@@ -8,7 +8,7 @@ import { SelectorEsquema } from '../components/Modales';
 import { Segmented, BotonDorado, Footer } from '../components/Piezas';
 import { useStore } from '../store';
 import { useRouter } from '../router';
-import { secciones } from '../data/secciones';
+import { todasSecciones as secciones } from '../data/secciones';
 import { transponerTono, INSTRUMENTOS, nombresNotas, infoTono, semitonosHacia, raizTransportada } from '../chords';
 import { c, serif, pagina } from '../theme';
 

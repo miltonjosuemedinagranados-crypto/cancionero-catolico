@@ -5,7 +5,7 @@ import Ico from '../components/Ico';
 import { BotonDorado } from '../components/Piezas';
 import { useStore, useFotoUrl } from '../store';
 import { useRouter } from '../router';
-import { secciones } from '../data/secciones';
+import { secciones, tiempos } from '../data/secciones';
 import { elegirImagenes, prepararImagen, elegirPartituraDigital } from '../imagenes';
 import { c, serif, mono, pagina } from '../theme';
 
@@ -157,7 +157,7 @@ function Formulario({ id }) {
 
       <Text style={s.et}>Secciones</Text>
       <View style={s.chips}>
-        {secciones.map((x) => {
+        {[...secciones, ...tiempos].map((x) => {
           const on = secs.includes(x.id);
           return (
             <Pressable key={x.id} onPress={() => alternarSec(x.id)} style={[s.chip, on && { backgroundColor: c.gold, borderColor: c.gold }]}>

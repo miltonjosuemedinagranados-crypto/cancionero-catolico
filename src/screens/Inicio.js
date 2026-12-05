@@ -8,7 +8,7 @@ import Ico from '../components/Ico';
 import Logo from '../components/Logo';
 import { useStore, normTexto } from '../store';
 import { useRouter } from '../router';
-import { secciones } from '../data/secciones';
+import { secciones, tiempos } from '../data/secciones';
 import { c, serif, pagina } from '../theme';
 
 export default function Inicio() {
@@ -45,6 +45,8 @@ export default function Inicio() {
       {!busca && (
         <View>
           <GridSecciones lista={secciones} conteos={conteos} onAbrir={(id) => navegar('/seccion/' + id)} />
+          <Text style={{ color: c.text, fontSize: 28, fontFamily: serif, marginTop: 6 }}>Tiempos litúrgicos</Text>
+          <GridSecciones lista={tiempos} conteos={conteos} soloPares onAbrir={(id) => navegar('/seccion/' + id)} />
           <FilaAccion
             icono="format-list-bulleted-square"
             texto="Todos los cantos"
@@ -68,7 +70,6 @@ export default function Inicio() {
             }
           />
           <FilaAccion icono="plus" texto="Agregar canto nuevo" onPress={() => navegar('/agregar')} />
-          <FilaAccion icono="account-group" texto="Equipo e invitaciones" onPress={() => navegar('/equipo')} />
           <FilaAccion icono="music-note-plus" texto="Compositor de partituras" onPress={() => navegar('/componer')} />
         </View>
       )}

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from './Texto';
 import { useStore } from '../store';
-import { secciones } from '../data/secciones';
+import { todasSecciones as secciones } from '../data/secciones';
 import { transponerTono } from '../chords';
 import { c } from '../theme';
 

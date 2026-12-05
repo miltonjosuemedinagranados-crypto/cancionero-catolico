@@ -6,7 +6,7 @@ import CantoRow from '../components/CantoRow';
 import Ico from '../components/Ico';
 import { useStore, normTexto } from '../store';
 import { useRouter } from '../router';
-import { secciones } from '../data/secciones';
+import { todasSecciones as secciones } from '../data/secciones';
 import { c, serif, pagina } from '../theme';
 
 // id === 'todos' muestra todos los cantos

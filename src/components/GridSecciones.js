@@ -21,10 +21,10 @@ function Tarjeta({ sec, n, alto, onPress }) {
 }
 
 // Distribución como en tu app: 1 alta + 2 apiladas, luego pares, y la última ancha si queda sola.
-export default function GridSecciones({ lista, conteos, onAbrir }) {
+export default function GridSecciones({ lista, conteos, onAbrir, soloPares }) {
   const grupos = [];
   let i = 0;
-  if (lista.length >= 3) {
+  if (!soloPares && lista.length >= 3) {
     grupos.push({ t: 'alto', items: lista.slice(0, 3) });
     i = 3;
   }

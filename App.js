@@ -17,7 +17,7 @@ import EditarCanto from './src/screens/EditarCanto';
 import Componer from './src/screens/Componer';
 import { c } from './src/theme';
 
-const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos'];
+const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos', '/equipo'];
 
 function Pantalla() {
   const { path } = useRouter();
