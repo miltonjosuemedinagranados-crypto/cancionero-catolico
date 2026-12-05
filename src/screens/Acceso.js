@@ -1,0 +1,53 @@
+import React, { useState } from 'react';
+import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { Text, TextInput } from '../components/Texto';
+import Logo from '../components/Logo';
+import { BotonDorado } from '../components/Piezas';
+import { useAuth } from '../auth';
+import { c, serif } from '../theme';
+
+export default function Acceso() {
+  const { entrar, registrar } = useAuth();
+  const [modo, setModo] = useState('entrar');
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  const enviar = async () => {
+    setError('');
+    if (!email.trim() || !pass) return setError('Escribe tu correo y contraseña.');
+    setOcupado(true);
+    try {
+      if (modo === 'entrar') await entrar(email.trim(), pass);
+      else await registrar(email.trim(), pass);
+    } catch (e) {
+      setError(e.message);
+    }
+    setOcupado(false);
+  };
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
+      <Logo variante="laetare" width={230} />
+      <Text style={s.titulo}>{modo === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
+      <TextInput value={email} onChangeText={setEmail} placeholder="Correo electrónico" placeholderTextColor={c.muted} style={s.input} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      <TextInput value={pass} onChangeText={setPass} placeholder="Contraseña (mínimo 6 caracteres)" placeholderTextColor={c.muted} style={s.input} secureTextEntry autoComplete="password" onSubmitEditing={enviar} />
+      {!!error && <Text style={s.error}>{error}</Text>}
+      <View style={{ width: '100%', marginTop: 8 }}>
+        <BotonDorado texto={ocupado ? 'Un momento…' : modo === 'entrar' ? 'Entrar' : 'Crear cuenta'} onPress={enviar} disabled={ocupado} />
+      </View>
+      <Pressable onPress={() => { setError(''); setModo(modo === 'entrar' ? 'registro' : 'entrar'); }} style={{ marginTop: 18 }}>
+        <Text style={s.enlace}>{modo === 'entrar' ? '¿Primera vez? Crear una cuenta' : 'Ya tengo cuenta: iniciar sesión'}</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  cont: { alignItems: 'center', padding: 24, paddingTop: 60, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  titulo: { color: c.text, fontSize: 32, fontFamily: serif, marginVertical: 22 },
+  input: { width: '100%', backgroundColor: c.card, color: c.text, borderRadius: 12, padding: 14, fontSize: 16, borderWidth: 1, borderColor: c.border, marginBottom: 12 },
+  error: { color: c.danger, fontSize: 15, alignSelf: 'flex-start', marginBottom: 4 },
+  enlace: { color: c.gold, fontSize: 16 },
+});

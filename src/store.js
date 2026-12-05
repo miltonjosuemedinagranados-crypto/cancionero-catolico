@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { cantosBase } from './data/cantos';
 import { momentosPorTipo } from './data/secciones';
-import { dbCantos, dbFotos } from './db';
+import { dbFotos } from './db';
+import { useAuth } from './auth';
+import { rest, subirFoto, bajarFoto, borrarFotos } from './nube';
 
 const ls = {
   leer(k, def) {
@@ -37,20 +39,44 @@ const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slic
 
 const Ctx = createContext(null);
 
+const upsert = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
+
 export function StoreProvider({ children }) {
+  const { grupo } = useAuth();
+  const gid = grupo.id;
   const [propios, setPropios] = useState([]);
+  const [errorNube, setErrorNube] = useState('');
   const [cargado, setCargado] = useState(false);
   const [favs, setFavs] = useState(() => ls.leer('cc_favs', []));
-  const [esquemas, setEsquemas] = useState(() => ls.leer('cc_esquemas', []));
+  const [esquemas, setEsquemas] = useState([]);
   const [ajustes, setAjustes] = useState(() => ({ notacion: 'latino', fuente: 17, ...ls.leer('cc_ajustes', {}) }));
 
+  // Cantos y esquemas del grupo: se cargan al abrir, al volver a la app y cada 30 s.
+  const sincronizar = useCallback(async () => {
+    try {
+      const [cs, es] = await Promise.all([
+        rest('/cantos?select=datos&grupo_id=eq.' + gid),
+        rest('/esquemas?select=datos&grupo_id=eq.' + gid),
+      ]);
+      setPropios(cs.map((x) => x.datos));
+      setEsquemas(es.map((x) => x.datos));
+      setErrorNube('');
+    } catch (e) {
+      setErrorNube(e.message || 'Sin conexión');
+    }
+    setCargado(true);
+  }, [gid]);
+
   useEffect(() => {
-    dbCantos
-      .todos()
-      .then((l) => setPropios(l || []))
-      .catch(() => {})
-      .then(() => setCargado(true));
-  }, []);
+    sincronizar();
+    const id = setInterval(sincronizar, 30000);
+    const vis = () => document.visibilityState === 'visible' && sincronizar();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', vis);
+    };
+  }, [sincronizar]);
 
   const cantos = useMemo(() => {
     const mapa = new Map(cantosBase.map((c) => [c.id, c]));
@@ -82,20 +108,23 @@ export function StoreProvider({ children }) {
   }, []);
 
   // ---- cantos propios / editados
-  const guardarCanto = useCallback(async (canto) => {
-    await dbCantos.guardar(canto);
-    setPropios((prev) => [...prev.filter((p) => p.id !== canto.id), canto]);
-  }, []);
+  const guardarCanto = useCallback(
+    async (canto) => {
+      await rest('/cantos', { metodo: 'POST', cabeceras: upsert, cuerpo: { id: canto.id, grupo_id: gid, datos: canto, actualizado: new Date().toISOString() } });
+      setPropios((prev) => [...prev.filter((p) => p.id !== canto.id), canto]);
+    },
+    [gid]
+  );
 
   const eliminarCanto = useCallback(
     async (id) => {
       const actual = propios.find((p) => p.id === id);
+      await rest('/cantos?id=eq.' + encodeURIComponent(id) + '&grupo_id=eq.' + gid, { metodo: 'DELETE' });
       if (actual) {
-        for (const p of actual.partitura || []) {
-          if (p.tipo === 'foto') await dbFotos.borrar(p.id).catch(() => {});
-        }
+        const fotos = (actual.partitura || []).filter((p) => p.tipo === 'foto');
+        for (const p of fotos) dbFotos.borrar(p.id).catch(() => {});
+        borrarFotos(fotos.map((p) => gid + '/' + p.id)).catch(() => {});
       }
-      await dbCantos.borrar(id);
       setPropios((prev) => prev.filter((p) => p.id !== id));
       setFavs((prev) => {
         const n = prev.filter((x) => x !== id);
@@ -103,26 +132,48 @@ export function StoreProvider({ children }) {
         return n;
       });
     },
-    [propios]
+    [propios, gid]
   );
 
-  const guardarFoto = useCallback(async (blob) => {
-    const id = uid('foto_');
-    await dbFotos.guardar(id, blob);
-    return id;
-  }, []);
+  const guardarFoto = useCallback(
+    async (blob) => {
+      const id = uid('foto_');
+      await subirFoto(gid + '/' + id, blob);
+      await dbFotos.guardar(id, blob).catch(() => {});
+      return id;
+    },
+    [gid]
+  );
 
-  const borrarFoto = useCallback((id) => dbFotos.borrar(id).catch(() => {}), []);
+  const borrarFoto = useCallback(
+    (id) => {
+      dbFotos.borrar(id).catch(() => {});
+      return borrarFotos([gid + '/' + id]).catch(() => {});
+    },
+    [gid]
+  );
   const nuevoId = useCallback(() => uid('c_'), []);
 
   // ---- esquemas
-  const cambiarEsquemas = useCallback((fn) => {
-    setEsquemas((prev) => {
+  const esquemasRef = React.useRef([]);
+  esquemasRef.current = esquemas;
+  const cambiarEsquemas = useCallback(
+    (fn) => {
+      const prev = esquemasRef.current;
       const n = fn(prev);
-      ls.guardar('cc_esquemas', n);
-      return n;
-    });
-  }, []);
+      esquemasRef.current = n;
+      setEsquemas(n);
+      const antes = new Map(prev.map((e) => [e.id, JSON.stringify(e)]));
+      const cambiados = n.filter((e) => antes.get(e.id) !== JSON.stringify(e));
+      const borrados = prev.filter((e) => !n.some((x) => x.id === e.id));
+      const fallo = (e) => setErrorNube('No se pudo guardar el esquema: ' + (e.message || e));
+      cambiados.forEach((e) =>
+        rest('/esquemas', { metodo: 'POST', cabeceras: upsert, cuerpo: { id: e.id, grupo_id: gid, datos: e, actualizado: new Date().toISOString() } }).catch(fallo)
+      );
+      borrados.forEach((e) => rest('/esquemas?id=eq.' + encodeURIComponent(e.id) + '&grupo_id=eq.' + gid, { metodo: 'DELETE' }).catch(fallo));
+    },
+    [gid]
+  );
 
   const crearEsquema = useCallback(
     (tipo, nombre) => {
@@ -175,7 +226,7 @@ export function StoreProvider({ children }) {
   );
 
   const valor = {
-    cargado, cantos, porId, esBase, ajustes, setAjuste, favs, toggleFav,
+    cargado, errorNube, sincronizar, cantos, porId, esBase, ajustes, setAjuste, favs, toggleFav,
     guardarCanto, eliminarCanto, guardarFoto, borrarFoto, nuevoId,
     esquemas, crearEsquema, borrarEsquema, renombrarEsquema, agregarAMomento, quitarDeMomento,
   };
@@ -184,25 +235,35 @@ export function StoreProvider({ children }) {
 
 export const useStore = () => useContext(Ctx);
 
-// URL temporal para mostrar una foto guardada en IndexedDB
+// URL temporal de una foto: primero la copia guardada en este dispositivo; si no, se baja de la nube.
 export function useFotoUrl(id) {
+  const { grupo } = useAuth();
+  const gid = grupo && grupo.id;
   const [url, setUrl] = useState(null);
   useEffect(() => {
     let u = null;
     let vivo = true;
+    const mostrar = (b) => {
+      if (b && vivo) {
+        u = URL.createObjectURL(b);
+        setUrl(u);
+      }
+    };
     dbFotos
       .obtener(id)
-      .then((b) => {
-        if (b && vivo) {
-          u = URL.createObjectURL(b);
-          setUrl(u);
-        }
+      .catch(() => null)
+      .then(async (b) => {
+        if (b) return mostrar(b);
+        if (!gid) return;
+        const nb = await bajarFoto(gid + '/' + id);
+        dbFotos.guardar(id, nb).catch(() => {});
+        mostrar(nb);
       })
       .catch(() => {});
     return () => {
       vivo = false;
       if (u) URL.revokeObjectURL(u);
     };
-  }, [id]);
+  }, [id, gid]);
   return url;
 }

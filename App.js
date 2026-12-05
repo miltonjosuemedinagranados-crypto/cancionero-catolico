@@ -2,6 +2,10 @@ import React, { useEffect } from 'react';
 import { View, StatusBar, Platform } from 'react-native';
 import { RouterProvider, useRouter } from './src/router';
 import { StoreProvider } from './src/store';
+import { AuthProvider, useAuth } from './src/auth';
+import Acceso from './src/screens/Acceso';
+import GrupoPantalla from './src/screens/Grupo';
+import Equipo from './src/screens/Equipo';
 import Splash from './src/components/Splash';
 import TabBar from './src/components/TabBar';
 import Inicio from './src/screens/Inicio';
@@ -21,6 +25,7 @@ function Pantalla() {
   switch (p[0]) {
     case 'seccion': return <Seccion key={p[1]} id={p[1]} />;
     case 'cancion': return <Cancion key={p[1]} id={p[1]} />;
+    case 'equipo': return <Equipo />;
     case 'componer': return <Componer key={'componer' + (p[1] || '')} cantoId={p[1]} />;
     case 'agregar': return <EditarCanto key="nuevo" />;
     case 'editar': return <EditarCanto key={p[1]} id={p[1]} />;
@@ -42,6 +47,19 @@ function Raiz() {
   );
 }
 
+function Puerta() {
+  const { estado } = useAuth();
+  if (estado === 'cargando') return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (estado === 'sinsesion') return <Acceso />;
+  if (estado === 'singrupo') return <GrupoPantalla />;
+  return (
+    <StoreProvider>
+      <Raiz />
+      <Splash />
+    </StoreProvider>
+  );
+}
+
 export default function App() {
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -58,11 +76,10 @@ export default function App() {
   }, []);
   return (
     <RouterProvider>
-      <StoreProvider>
+      <AuthProvider>
         <StatusBar barStyle="light-content" backgroundColor={c.bg} />
-        <Raiz />
-        <Splash />
-      </StoreProvider>
+        <Puerta />
+      </AuthProvider>
     </RouterProvider>
   );
 }

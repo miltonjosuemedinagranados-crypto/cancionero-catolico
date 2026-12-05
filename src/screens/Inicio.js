@@ -12,7 +12,7 @@ import { secciones } from '../data/secciones';
 import { c, serif, pagina } from '../theme';
 
 export default function Inicio() {
-  const { cantos, ajustes, setAjuste } = useStore();
+  const { cantos, ajustes, setAjuste, errorNube } = useStore();
   const { navegar } = useRouter();
   const [q, setQ] = useState('');
 
@@ -35,6 +35,7 @@ export default function Inicio() {
         <View style={{ flex: 1 }}>
           <Text style={s.titulo}>Cantorial</Text>
           <Text style={s.sub}>{cantos.length} cantos</Text>
+          {!!errorNube && <Text style={{ color: c.danger, fontSize: 13, marginTop: 4 }}>{errorNube}</Text>}
         </View>
         <Logo variante="laetare" height={72} />
       </View>
@@ -67,6 +68,7 @@ export default function Inicio() {
             }
           />
           <FilaAccion icono="plus" texto="Agregar canto nuevo" onPress={() => navegar('/agregar')} />
+          <FilaAccion icono="account-group" texto="Equipo e invitaciones" onPress={() => navegar('/equipo')} />
           <FilaAccion icono="music-note-plus" texto="Compositor de partituras" onPress={() => navegar('/componer')} />
         </View>
       )}
