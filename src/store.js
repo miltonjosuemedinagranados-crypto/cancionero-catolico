@@ -39,16 +39,40 @@ const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slic
 
 const Ctx = createContext(null);
 
+// Baja en segundo plano las fotos de partitura para poder verlas sin internet.
+let precargando = false;
+async function precargarFotos(lista, gid) {
+  if (precargando) return;
+  precargando = true;
+  try {
+    for (const c of lista) {
+      for (const p of c.partitura || []) {
+        if (p.tipo !== 'foto') continue;
+        const ya = await dbFotos.obtener(p.id).catch(() => null);
+        if (ya) continue;
+        try {
+          await dbFotos.guardar(p.id, await bajarFoto(gid + '/' + p.id));
+        } catch (e) {
+          return;
+        }
+      }
+    }
+  } finally {
+    precargando = false;
+  }
+}
+
 const upsert = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
 
 export function StoreProvider({ children }) {
   const { grupo } = useAuth();
   const gid = grupo.id;
-  const [propios, setPropios] = useState([]);
+  const cache = ls.leer('cc_cache_' + gid, null);
+  const [propios, setPropios] = useState(cache ? cache.cantos : []);
   const [errorNube, setErrorNube] = useState('');
-  const [cargado, setCargado] = useState(false);
+  const [cargado, setCargado] = useState(!!cache);
   const [favs, setFavs] = useState(() => ls.leer('cc_favs', []));
-  const [esquemas, setEsquemas] = useState([]);
+  const [esquemas, setEsquemas] = useState(cache ? cache.esquemas : []);
   const [ajustes, setAjustes] = useState(() => ({ notacion: 'latino', fuente: 17, ...ls.leer('cc_ajustes', {}) }));
 
   // Cantos y esquemas del grupo: se cargan al abrir, al volver a la app y cada 30 s.
@@ -58,11 +82,15 @@ export function StoreProvider({ children }) {
         rest('/cantos?select=datos&grupo_id=eq.' + gid),
         rest('/esquemas?select=datos&grupo_id=eq.' + gid),
       ]);
-      setPropios(cs.map((x) => x.datos));
-      setEsquemas(es.map((x) => x.datos));
+      const lc = cs.map((x) => x.datos);
+      const le = es.map((x) => x.datos);
+      setPropios(lc);
+      setEsquemas(le);
       setErrorNube('');
+      ls.guardar('cc_cache_' + gid, { cantos: lc, esquemas: le });
+      precargarFotos(lc, gid);
     } catch (e) {
-      setErrorNube(e.message || 'Sin conexión');
+      setErrorNube(navigator.onLine === false || /conexi/i.test(e.message || '') ? 'Sin conexión: mostrando los cantos guardados en este dispositivo.' : e.message);
     }
     setCargado(true);
   }, [gid]);

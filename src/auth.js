@@ -6,8 +6,16 @@ const Ctx = createContext(null);
 // estado: 'cargando' | 'sinsesion' | 'singrupo' | 'listo'
 export function AuthProvider({ children }) {
   const [sesion, setSesion] = useState(sesionActual());
-  const [grupo, setGrupo] = useState(null);
-  const [estado, setEstado] = useState(sesionActual() ? 'cargando' : 'sinsesion');
+  const guardado = (() => {
+    try {
+      const u = sesionActual();
+      return u ? JSON.parse(localStorage.getItem('cc_grupo_' + u.user.id) || 'null') : null;
+    } catch (e) {
+      return null;
+    }
+  })();
+  const [grupo, setGrupo] = useState(guardado);
+  const [estado, setEstado] = useState(sesionActual() ? (guardado ? 'listo' : 'cargando') : 'sinsesion');
 
   useEffect(() => alCambiarSesion(setSesion), []);
 
@@ -16,15 +24,22 @@ export function AuthProvider({ children }) {
       const f = await rest('/miembros?select=grupo_id,rol,nombre,grupos(id,nombre,codigo)&limit=1');
       if (f && f.length && f[0].grupos) {
         const g = f[0];
-        setGrupo({ id: g.grupo_id, nombre: g.grupos.nombre, codigo: g.grupos.codigo, rol: g.rol, miNombre: g.nombre });
+        const nuevo = { id: g.grupo_id, nombre: g.grupos.nombre, codigo: g.grupos.codigo, rol: g.rol, miNombre: g.nombre };
+        setGrupo(nuevo);
         setEstado('listo');
+        try {
+          localStorage.setItem('cc_grupo_' + sesionActual().user.id, JSON.stringify(nuevo));
+        } catch (e) {}
       } else {
+        try {
+          localStorage.removeItem('cc_grupo_' + sesionActual().user.id);
+        } catch (e) {}
         setGrupo(null);
         setEstado('singrupo');
       }
     } catch (e) {
       if (!sesionActual()) setEstado('sinsesion');
-      else setEstado((x) => (x === 'cargando' ? 'singrupo' : x));
+      else setEstado((x) => (x === 'cargando' ? 'singrupo' : x)); // sin conexión: se conserva el grupo guardado
     }
   }, []);
 
