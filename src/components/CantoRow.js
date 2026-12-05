@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { todasSecciones as secciones } from '../data/secciones';
 import { transponerTono } from '../chords';
 import { c } from '../theme';
+import { presion } from '../movimiento';
 
 export default function CantoRow({ canto, onPress }) {
   const { ajustes } = useStore();
@@ -12,7 +13,7 @@ export default function CantoRow({ canto, onPress }) {
   const sub = [canto.autor, ...nombres].filter(Boolean).join(' · ');
   const tono = transponerTono(canto.tono, 0, ajustes.notacion);
   return (
-    <Pressable onPress={() => onPress(canto.id)} style={s.fila} accessibilityRole="button">
+    <Pressable onPress={() => onPress(canto.id)} style={({ pressed }) => [s.fila, presion(pressed, 0.985)]} accessibilityRole="button">
       <View style={{ flex: 1 }}>
         <Text style={s.titulo} numberOfLines={2}>{canto.titulo}</Text>
         {!!sub && <Text style={s.sub} numberOfLines={1}>{sub}</Text>}

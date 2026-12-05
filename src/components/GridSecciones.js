@@ -2,13 +2,14 @@ import React from 'react';
 import { View, Image, Pressable, StyleSheet } from 'react-native';
 import { Text } from './Texto';
 import { c, serif } from '../theme';
+import { entrada, presion } from '../movimiento';
 
 const U = 150; // alto de una tarjeta
 const G = 10; // separación
 
-function Tarjeta({ sec, n, alto, onPress }) {
+function Tarjeta({ sec, n, alto, onPress, i = 0 }) {
   return (
-    <Pressable onPress={() => onPress(sec.id)} style={[s.tarjeta, { height: alto }]} accessibilityRole="button">
+    <Pressable onPress={() => onPress(sec.id)} style={({ pressed }) => [s.tarjeta, { height: alto }, entrada(80 + i * 70, 14, 450), presion(pressed, 0.98)]} accessibilityRole="button">
       {!!sec.imagen && <Image source={{ uri: sec.imagen }} resizeMode="cover" style={StyleSheet.absoluteFill} />}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.38)' }]} />
       <View style={s.texto}>
@@ -38,7 +39,7 @@ export default function GridSecciones({ lista, conteos, onAbrir, soloPares }) {
       i += 2;
     }
   }
-  const T = (sec, alto) => <Tarjeta key={sec.id} sec={sec} n={conteos[sec.id] || 0} alto={alto} onPress={onAbrir} />;
+  const T = (sec, alto) => <Tarjeta key={sec.id} sec={sec} i={lista.indexOf(sec)} n={conteos[sec.id] || 0} alto={alto} onPress={onAbrir} />;
   return (
     <View style={s.cont}>
       {grupos.map((g, k) => {

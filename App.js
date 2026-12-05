@@ -16,6 +16,7 @@ import Cancion from './src/screens/Cancion';
 import EditarCanto from './src/screens/EditarCanto';
 import Componer from './src/screens/Componer';
 import { c } from './src/theme';
+import { entrada } from './src/movimiento';
 
 const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos', '/equipo'];
 
@@ -39,7 +40,7 @@ function Raiz() {
   const { path } = useRouter();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ flex: 1 }}>
+      <View key={path} style={[{ flex: 1 }, entrada(0, 10, 320)]}>
         <Pantalla />
       </View>
       {RUTAS_CON_TABS.includes(path) && <TabBar />}

@@ -4,6 +4,7 @@ import { Text } from './Texto';
 import Ico from './Ico';
 import { useRouter } from '../router';
 import { c, MAXW } from '../theme';
+import { presion, activo as animActivo } from '../movimiento';
 
 const TABS = [
   { ruta: '/', label: 'Cantos', icono: 'music-note' },
@@ -21,8 +22,8 @@ export default function TabBar() {
           const activo = path === t.ruta;
           const color = activo ? c.gold : c.muted;
           return (
-            <Pressable key={t.ruta} style={s.btn} onPress={() => navegar(t.ruta)} accessibilityRole="tab">
-              <Ico n={t.icono} s={32} color={color} />
+            <Pressable key={t.ruta} style={({ pressed }) => [s.btn, presion(pressed, 0.92)]} onPress={() => navegar(t.ruta)} accessibilityRole="tab">
+              <View style={animActivo(activo, 1.12)}><Ico n={t.icono} s={32} color={color} /></View>
               <Text style={[s.label, { color }]}>{t.label}</Text>
             </Pressable>
           );

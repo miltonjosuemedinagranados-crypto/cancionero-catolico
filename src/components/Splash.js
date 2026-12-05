@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import Logo from './Logo';
 import { c } from '../theme';
+import { zoomEntrada } from '../movimiento';
 
 export default function Splash() {
   const { width } = useWindowDimensions();
@@ -22,7 +23,7 @@ export default function Splash() {
   if (!visible) return null;
   return (
     <Animated.View style={[s.cont, { opacity: opacidad }]} pointerEvents="none">
-      <Logo variante="laetare" width={Math.min(width * 0.78, 400)} />
+      <Logo variante="laetare" width={Math.min(width * 0.78, 400)} style={zoomEntrada(100, 800)} />
     </Animated.View>
   );
 }

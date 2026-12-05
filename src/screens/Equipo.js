@@ -6,6 +6,7 @@ import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
 import { useRouter } from '../router';
 import { c, serif, pagina } from '../theme';
+import { entrada } from '../movimiento';
 
 export default function Equipo() {
   const { grupo, sesion, miembros, quitar, nuevoCodigo, salir } = useAuth();
@@ -49,7 +50,7 @@ export default function Equipo() {
       </View>
       <Text style={s.grupo}>{grupo.nombre}</Text>
 
-      <View style={s.caja}>
+      <View style={[s.caja, entrada(80)]}>
         <Text style={s.et}>Código de invitación</Text>
         <Text style={s.codigo} selectable>{grupo.codigo}</Text>
         <View style={s.fila}>
@@ -66,7 +67,7 @@ export default function Equipo() {
 
       <Text style={[s.et, { marginTop: 22 }]}>Miembros ({lista.length})</Text>
       {lista.map((m) => (
-        <View key={m.user_id} style={s.miembro}>
+        <View key={m.user_id} style={[s.miembro, entrada(160 + lista.indexOf(m) * 60, 8)]}>
           <View style={{ flex: 1 }}>
             <Text style={s.nombre}>{m.nombre || 'Sin nombre'}{m.user_id === sesion.user.id ? ' (tú)' : ''}</Text>
             <Text style={s.rol}>{m.rol === 'admin' ? 'Administrador' : 'Miembro'}</Text>

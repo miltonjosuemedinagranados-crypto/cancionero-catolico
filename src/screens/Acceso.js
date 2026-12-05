@@ -5,6 +5,7 @@ import Logo from '../components/Logo';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
 import { c, serif } from '../theme';
+import { zoomEntrada, entrada } from '../movimiento';
 
 export default function Acceso() {
   const { entrar, registrar } = useAuth();
@@ -29,8 +30,8 @@ export default function Acceso() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
-      <Logo variante="laetare" width={230} />
-      <Text style={s.titulo}>{modo === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
+      <Logo variante="laetare" width={230} style={zoomEntrada(0, 700)} />
+      <Text style={[s.titulo, entrada(150)]}>{modo === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
       <TextInput value={email} onChangeText={setEmail} placeholder="Correo electrónico" placeholderTextColor={c.muted} style={s.input} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <TextInput value={pass} onChangeText={setPass} placeholder="Contraseña (mínimo 6 caracteres)" placeholderTextColor={c.muted} style={s.input} secureTextEntry autoComplete="password" onSubmitEditing={enviar} />
       {!!error && <Text style={s.error}>{error}</Text>}

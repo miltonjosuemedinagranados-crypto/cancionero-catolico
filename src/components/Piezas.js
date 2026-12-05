@@ -5,6 +5,7 @@ import { Text, TextInput } from './Texto';
 import Ico from './Ico';
 import Logo from './Logo';
 import { c } from '../theme';
+import { presion, entrada } from '../movimiento';
 
 export function Buscador({ valor, onChange, placeholder }) {
   return (
@@ -37,7 +38,7 @@ export function Segmented({ opciones, valor, onChange, style }) {
           <Pressable
             key={o.id}
             onPress={() => onChange(o.id)}
-            style={[s.seg, activo && { backgroundColor: c.gold, borderColor: c.gold }]}
+            style={({ pressed }) => [s.seg, activo && { backgroundColor: c.gold, borderColor: c.gold }, presion(pressed, 0.95)]}
             accessibilityRole="button"
           >
             <Text style={[s.segTxt, activo && { color: c.onGold }]}>{o.label}</Text>
@@ -51,7 +52,7 @@ export function Segmented({ opciones, valor, onChange, style }) {
 export function FilaAccion({ icono, texto, derecha, onPress }) {
   const Cont = onPress ? Pressable : View;
   return (
-    <Cont onPress={onPress} style={s.fila}>
+    <Cont onPress={onPress} style={onPress ? ({ pressed }) => [s.fila, presion(pressed, 0.985)] : s.fila}>
       <Ico n={icono} s={28} color={c.gold} />
       <Text style={s.filaTxt}>{texto}</Text>
       {derecha}
@@ -64,7 +65,7 @@ export function BotonDorado({ texto, icono, onPress, disabled, outline, style })
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={[s.boton, outline ? s.botonOutline : { backgroundColor: c.gold }, disabled && { opacity: 0.5 }, style]}
+      style={({ pressed }) => [s.boton, outline ? s.botonOutline : { backgroundColor: c.gold }, presion(pressed, 0.96), disabled && { opacity: 0.5 }, style]}
     >
       {!!icono && <Ico n={icono} s={22} color={outline ? c.gold : c.onGold} />}
       <Text style={[s.botonTxt, { color: outline ? c.gold : c.onGold }]}>{texto}</Text>
@@ -74,7 +75,7 @@ export function BotonDorado({ texto, icono, onPress, disabled, outline, style })
 
 export function Footer() {
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 32, opacity: 0.9 }}>
+    <View style={[{ alignItems: 'center', paddingVertical: 32 }, entrada(200, 8, 600)]}>
       <Logo variante="laetare" width={210} />
       <View style={{ height: 14 }} />
       <Logo variante="ermita" width={120} style={{ opacity: 0.8 }} />

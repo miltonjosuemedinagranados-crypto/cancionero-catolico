@@ -11,6 +11,7 @@ import { useRouter } from '../router';
 import { todasSecciones as secciones } from '../data/secciones';
 import { transponerTono, INSTRUMENTOS, nombresNotas, infoTono, semitonosHacia, raizTransportada } from '../chords';
 import { c, serif, pagina } from '../theme';
+import { entrada, presion } from '../movimiento';
 
 function CancionVista({ id }) {
   const { porId, favs, toggleFav, ajustes, setAjuste } = useStore();
@@ -180,7 +181,7 @@ function CancionVista({ id }) {
           </View>
         )}
 
-        <Text style={s.titulo}>{canto.titulo}</Text>
+        <Text style={[s.titulo, entrada(60, 8)]}>{canto.titulo}</Text>
         {!!sub && <Text style={s.sub}>{sub}</Text>}
 
         <Segmented
@@ -222,7 +223,7 @@ function CancionVista({ id }) {
         <Footer />
       </ScrollView>
 
-      <View style={s.flotantes} pointerEvents="box-none">
+      <View style={[s.flotantes, entrada(400, 16, 500)]} pointerEvents="box-none">
         <Pressable
           style={s.flotante}
           onPress={() => {
