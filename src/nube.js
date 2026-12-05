@@ -1,6 +1,20 @@
 // Cliente mínimo de Supabase con fetch (sin dependencias): sesión, REST, RPC y Storage.
 import { SUPABASE_URL as URL_BASE, SUPABASE_KEY as KEY } from './config';
 
+// Identificador sencillo: correo, teléfono o nombre de usuario. Teléfono y usuario se guardan
+// internamente como un correo "cc.<dato>@gmail.com" (Supabase exige formato de correo y dominio real).
+export function identificador(texto) {
+  const t = (texto || '').trim().toLowerCase();
+  if (t.includes('@')) return t;
+  const solo = t.replace(/[^a-z0-9]/g, '');
+  const digitos = t.replace(/[\s()+-]/g, '');
+  return 'cc.' + (/^\d{6,}$/.test(digitos) ? digitos : solo) + '@gmail.com';
+}
+export const verIdentificador = (email) => {
+  const m = /^cc\.(.+)@gmail\.com$/.exec(email || '');
+  return m ? m[1] : email;
+};
+
 const CLAVE_SESION = 'cc_sesion';
 let sesion = null;
 try {
@@ -25,9 +39,9 @@ export const sesionActual = () => sesion;
 const traducir = (msg) => {
   const m = (msg || '').toLowerCase();
   if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.';
-  if (m.includes('already registered') || m.includes('already been registered')) return 'Ese correo ya está registrado. Inicia sesión.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ese correo, teléfono o usuario ya está registrado. Inicia sesión.';
   if (m.includes('password') && m.includes('6')) return 'La contraseña debe tener al menos 6 caracteres.';
-  if (m.includes('valid email') || m.includes('invalid email')) return 'Escribe un correo válido.';
+  if (m.includes('valid email') || m.includes('invalid email')) return 'Escribe un correo, un teléfono (solo números) o un usuario sin espacios.';
   if (m.includes('código inv') || m.includes('codigo inv')) return 'Ese código de invitación no existe.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión con el servidor. Revisa tu internet.';
   return msg || 'Ocurrió un error.';
@@ -71,13 +85,15 @@ const aSesion = (d) => ({
   user: { id: d.user.id, email: d.user.email },
 });
 
-export async function registrar(email, password) {
+export async function registrar(texto, password) {
+  const email = identificador(texto);
   const d = await pedir('/auth/v1/signup', { metodo: 'POST', cuerpo: { email, password } });
   if (!d || !d.access_token) throw new Error('Tu cuenta se creó, pero Supabase pide confirmar el correo. Desactiva "Confirm email" en Authentication → Sign In / Providers → Email.');
   fijarSesion(aSesion(d));
 }
 
-export async function entrar(email, password) {
+export async function entrar(texto, password) {
+  const email = identificador(texto);
   const d = await pedir('/auth/v1/token?grant_type=password', { metodo: 'POST', cuerpo: { email, password } });
   fijarSesion(aSesion(d));
 }

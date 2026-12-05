@@ -4,6 +4,7 @@ import { Text, TextInput } from '../components/Texto';
 import Logo from '../components/Logo';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
+import { verIdentificador } from '../nube';
 import { c, serif } from '../theme';
 import { zoomEntrada, entrada } from '../movimiento';
 
@@ -36,7 +37,7 @@ export default function Grupo() {
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
       <Logo variante="laetare" width={200} style={zoomEntrada(0, 700)} />
       <Text style={[s.titulo, entrada(150)]}>Tu grupo</Text>
-      <Text style={s.sub}>Sesión: {sesion && sesion.user.email}</Text>
+      <Text style={s.sub}>Sesión: {sesion && verIdentificador(sesion.user.email)}</Text>
       <View style={s.pestanas}>
         {[['unirse', 'Tengo un código'], ['crear', 'Crear grupo']].map(([id, et]) => (
           <Pressable key={id} onPress={() => { setModo(id); setError(''); }} style={[s.pest, modo === id && { backgroundColor: c.gold }]}>

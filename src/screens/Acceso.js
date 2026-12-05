@@ -8,7 +8,9 @@ import { c, serif } from '../theme';
 import { zoomEntrada, entrada } from '../movimiento';
 
 export default function Acceso() {
-  const { entrar, registrar } = useAuth();
+  const { entrar, registrar, unirse } = useAuth();
+  const [nombre, setNombre] = useState('');
+  const [codigo, setCodigo] = useState('');
   const [modo, setModo] = useState('entrar');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -17,11 +19,16 @@ export default function Acceso() {
 
   const enviar = async () => {
     setError('');
-    if (!email.trim() || !pass) return setError('Escribe tu correo y contraseña.');
+    if (!email.trim() || !pass) return setError('Escribe tu correo, teléfono o usuario y tu contraseña.');
+    if (modo === 'registro' && codigo.trim() && !nombre.trim()) return setError('Escribe tu nombre para unirte al grupo.');
     setOcupado(true);
     try {
       if (modo === 'entrar') await entrar(email.trim(), pass);
-      else await registrar(email.trim(), pass);
+      else {
+        await registrar(email.trim(), pass);
+        // Cuenta + grupo en un solo paso si te dieron un código de invitación.
+        if (codigo.trim()) await unirse(codigo, nombre).catch(() => {});
+      }
     } catch (e) {
       setError(e.message);
     }
@@ -32,8 +39,14 @@ export default function Acceso() {
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
       <Logo variante="laetare" width={230} style={zoomEntrada(0, 700)} />
       <Text style={[s.titulo, entrada(150)]}>{modo === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
-      <TextInput value={email} onChangeText={setEmail} placeholder="Correo electrónico" placeholderTextColor={c.muted} style={s.input} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      <TextInput value={email} onChangeText={setEmail} placeholder="Teléfono, correo o usuario" placeholderTextColor={c.muted} style={s.input} autoCapitalize="none" autoComplete="username" />
       <TextInput value={pass} onChangeText={setPass} placeholder="Contraseña (mínimo 6 caracteres)" placeholderTextColor={c.muted} style={s.input} secureTextEntry autoComplete="password" onSubmitEditing={enviar} />
+      {modo === 'registro' && (
+        <>
+          <TextInput value={nombre} onChangeText={setNombre} placeholder="Tu nombre (lo verá el equipo)" placeholderTextColor={c.muted} style={s.input} />
+          <TextInput value={codigo} onChangeText={(t) => setCodigo(t.toUpperCase())} placeholder="Código de invitación (opcional)" placeholderTextColor={c.muted} style={s.input} autoCapitalize="characters" />
+        </>
+      )}
       {!!error && <Text style={s.error}>{error}</Text>}
       <View style={{ width: '100%', marginTop: 8 }}>
         <BotonDorado texto={ocupado ? 'Un momento…' : modo === 'entrar' ? 'Entrar' : 'Crear cuenta'} onPress={enviar} disabled={ocupado} />

@@ -4,6 +4,7 @@ import { Text } from '../components/Texto';
 import Ico from '../components/Ico';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
+import { verIdentificador } from '../nube';
 import { useRouter } from '../router';
 import { c, serif, pagina } from '../theme';
 import { entrada } from '../movimiento';
@@ -81,7 +82,7 @@ export default function Equipo() {
       ))}
 
       <View style={{ marginTop: 28 }}>
-        <Text style={s.rol}>Sesión: {sesion.user.email}</Text>
+        <Text style={s.rol}>Sesión: {verIdentificador(sesion.user.email)}</Text>
         <View style={{ marginTop: 10 }}><BotonDorado texto="Cerrar sesión" icono="logout" outline onPress={salir} /></View>
       </View>
     </ScrollView>
