@@ -6,13 +6,14 @@ import GridSecciones from '../components/GridSecciones';
 import CantoRow from '../components/CantoRow';
 import Ico from '../components/Ico';
 import Logo from '../components/Logo';
+import { EsqueletoTarjetas } from '../components/Esqueleto';
 import { useStore, normTexto } from '../store';
 import { useRouter } from '../router';
 import { secciones, tiempos } from '../data/secciones';
 import { c, serif, pagina } from '../theme';
 
 export default function Inicio() {
-  const { cantos, ajustes, setAjuste, errorNube } = useStore();
+  const { cantos, ajustes, setAjuste, errorNube, cargado } = useStore();
   const { navegar } = useRouter();
   const [q, setQ] = useState('');
 
@@ -42,7 +43,8 @@ export default function Inicio() {
       <View style={{ marginTop: 16 }}>
         <Buscador valor={q} onChange={setQ} placeholder="Buscar título, autor o letra" />
       </View>
-      {!busca && (
+      {!busca && !cargado && <EsqueletoTarjetas n={6} />}
+      {!busca && cargado && (
         <View>
           <GridSecciones lista={secciones} conteos={conteos} onAbrir={(id) => navegar('/seccion/' + id)} />
           <Text style={{ color: c.text, fontSize: 28, fontFamily: serif, marginTop: 6 }}>Tiempos litúrgicos</Text>
@@ -71,6 +73,7 @@ export default function Inicio() {
           />
           <FilaAccion icono="plus" texto="Agregar canto nuevo" onPress={() => navegar('/agregar')} />
           <FilaAccion icono="music-note-plus" texto="Compositor de partituras" onPress={() => navegar('/componer')} />
+          <FilaAccion icono="swap-vertical-bold" texto="Transponer partitura" onPress={() => navegar('/transponer')} />
         </View>
       )}
     </View>

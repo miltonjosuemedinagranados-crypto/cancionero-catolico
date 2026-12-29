@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text, TextInput } from '../components/Texto';
-import Logo from '../components/Logo';
+import LogoDibujado from '../components/LogoDibujado';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
 import { verIdentificador } from '../nube';
@@ -46,7 +47,7 @@ export default function Grupo() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
-      <Logo variante="laetare" width={200} style={zoomEntrada(0, 700)} />
+      <LogoDibujado width={200} />
       <Text style={[s.titulo, entrada(150)]}>Tu grupo</Text>
       <Text style={s.sub}>Sesión: {sesion && verIdentificador(sesion.user.email)}</Text>
       <View style={s.pestanas}>

@@ -4,6 +4,7 @@ import { RouterProvider, useRouter } from './src/router';
 import { StoreProvider } from './src/store';
 import { AuthProvider, useAuth } from './src/auth';
 import Acceso from './src/screens/Acceso';
+import Transponer from './src/screens/Transponer';
 import GrupoPantalla from './src/screens/Grupo';
 import Equipo from './src/screens/Equipo';
 import Splash from './src/components/Splash';
@@ -16,7 +17,9 @@ import Cancion from './src/screens/Cancion';
 import EditarCanto from './src/screens/EditarCanto';
 import Componer from './src/screens/Componer';
 import { c } from './src/theme';
-import { entrada } from './src/movimiento';
+import { Aparecer, fijarAnimaciones } from './src/movimiento';
+import { useLayout } from './src/layout';
+import { useStore } from './src/store';
 
 const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos', '/equipo'];
 
@@ -26,6 +29,7 @@ function Pantalla() {
   switch (p[0]) {
     case 'seccion': return <Seccion key={p[1]} id={p[1]} />;
     case 'cancion': return <Cancion key={p[1]} id={p[1]} />;
+    case 'transponer': return <Transponer key={'tr' + (p[1] || '')} cantoId={p[1]} />;
     case 'equipo': return <Equipo />;
     case 'componer': return <Componer key={'componer' + (p[1] || '')} cantoId={p[1]} />;
     case 'agregar': return <EditarCanto key="nuevo" />;
@@ -38,12 +42,16 @@ function Pantalla() {
 
 function Raiz() {
   const { path } = useRouter();
+  const { ajustes } = useStore();
+  const { celularHorizontal } = useLayout();
+  fijarAnimaciones(ajustes.animaciones);
+  const tabs = RUTAS_CON_TABS.includes(path);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View key={path} style={[{ flex: 1 }, entrada(0, 10, 320)]}>
+    <View style={{ flex: 1, backgroundColor: c.bg, flexDirection: celularHorizontal ? 'row-reverse' : 'column' }}>
+      <Aparecer key={path} y={10} dur={320} style={{ flex: 1 }}>
         <Pantalla />
-      </View>
-      {RUTAS_CON_TABS.includes(path) && <TabBar />}
+      </Aparecer>
+      {tabs && <TabBar />}
     </View>
   );
 }

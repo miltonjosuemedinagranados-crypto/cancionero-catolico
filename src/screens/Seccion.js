@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { View, Image, Pressable, FlatList, StyleSheet } from 'react-native';
+import { View, Image, FlatList, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text } from '../components/Texto';
 import { Buscador, Footer } from '../components/Piezas';
 import CantoRow from '../components/CantoRow';
@@ -11,7 +12,7 @@ import { c, serif, pagina } from '../theme';
 
 // id === 'todos' muestra todos los cantos
 export default function Seccion({ id }) {
-  const { cantos } = useStore();
+  const { cantos, cargado } = useStore();
   const { navegar, volver } = useRouter();
   const [q, setQ] = useState('');
   const sec = secciones.find((x) => x.id === id);
@@ -56,11 +57,11 @@ export default function Seccion({ id }) {
     <FlatList
       style={{ flex: 1 }}
       contentContainerStyle={pagina}
-      data={datos}
+      data={cargado ? datos : []}
       keyExtractor={(x) => x.id}
       renderItem={({ item }) => <CantoRow canto={item} onPress={(cid) => navegar('/cancion/' + cid)} />}
       ListHeaderComponent={cabecera}
-      ListEmptyComponent={<Text style={s.vacio}>No hay cantos para mostrar.</Text>}
+      ListEmptyComponent={!cargado ? <EsqueletoFilas n={5} /> : <Text style={s.vacio}>No hay cantos para mostrar.</Text>}
       ListFooterComponent={<Footer />}
       keyboardShouldPersistTaps="handled"
     />

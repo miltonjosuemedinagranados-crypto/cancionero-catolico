@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { View, Image, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, Image, ScrollView, StyleSheet, Platform } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text, TextInput } from '../components/Texto';
 import Ico from '../components/Ico';
 import { BotonDorado } from '../components/Piezas';

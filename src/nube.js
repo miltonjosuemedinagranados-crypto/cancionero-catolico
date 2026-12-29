@@ -137,3 +137,24 @@ export async function borrarFotos(rutas) {
   if (!rutas.length) return;
   await pedir('/storage/v1/object/fotos', { metodo: 'DELETE', cuerpo: { prefixes: rutas }, token: await tokenValido() });
 }
+
+// Transcribe fotos de partitura a ABC con la función "transcribir" (Edge Function de Supabase + IA).
+export async function transcribir(imagenes) {
+  const token = await tokenValido();
+  let r;
+  try {
+    r = await fetch(URL_BASE + '/functions/v1/transcribir', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imagenes }),
+    });
+  } catch (e) {
+    throw new Error(traducir(e.message));
+  }
+  const txt = await r.text();
+  let d = null;
+  try { d = JSON.parse(txt); } catch (e) {}
+  if (r.status === 404) throw new Error('La transcripción con IA aún no está activada. Pídele al administrador que siga los pasos de supabase/functions/transcribir/LEEME.md.');
+  if (!r.ok) throw new Error((d && (d.error || d.message)) || 'No se pudo transcribir (' + r.status + ').');
+  return d.abc;
+}

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { View, Modal, Pressable, FlatList, StyleSheet } from 'react-native';
+import { View, Modal, FlatList, StyleSheet } from 'react-native';
+import { Pressable } from './Pres';
 import { Text } from './Texto';
 import Ico from './Ico';
 import CantoRow from './CantoRow';

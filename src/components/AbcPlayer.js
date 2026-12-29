@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Pressable } from './Pres';
 import { Text } from './Texto';
 import Ico from './Ico';
 import { audioCtx, useMetronomo, descargar } from '../audio';
@@ -16,7 +17,7 @@ const leerPulsos = (abc) => {
 };
 
 // Partitura ABC con: transposición visual, reproducción (tempo / bucle), metrónomo y exportación.
-export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLinea = 0 }) {
+export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLinea = 0, alPreparar }) {
   const ref = useRef(null);
   const visual = useRef(null);
   const lib = useRef(null);
@@ -98,6 +99,8 @@ export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLin
     } catch (e) {}
     return texto;
   };
+
+  if (alPreparar) alPreparar(abcTransportado);
 
   const exportarAbc = () => descargar(nombreArchivo(titulo) + '.abc', abcTransportado(), 'text/plain');
   const exportarMidi = () => {

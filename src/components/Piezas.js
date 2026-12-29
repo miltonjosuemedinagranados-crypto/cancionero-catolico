@@ -1,11 +1,12 @@
 // Piezas pequeñas reutilizables: Buscador, Segmented, FilaAccion, Footer, BotonDorado
 import React from 'react';
-import { View, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Pressable } from './Pres';
 import { Text, TextInput } from './Texto';
 import Ico from './Ico';
 import Logo from './Logo';
 import { c } from '../theme';
-import { presion, entrada } from '../movimiento';
+import { Aparecer } from '../movimiento';
 
 export function Buscador({ valor, onChange, placeholder }) {
   return (
@@ -38,7 +39,7 @@ export function Segmented({ opciones, valor, onChange, style }) {
           <Pressable
             key={o.id}
             onPress={() => onChange(o.id)}
-            style={({ pressed }) => [s.seg, activo && { backgroundColor: c.gold, borderColor: c.gold }, presion(pressed, 0.95)]}
+            style={[s.seg, activo && { backgroundColor: c.gold, borderColor: c.gold }]}
             accessibilityRole="button"
           >
             <Text style={[s.segTxt, activo && { color: c.onGold }]}>{o.label}</Text>
@@ -52,7 +53,7 @@ export function Segmented({ opciones, valor, onChange, style }) {
 export function FilaAccion({ icono, texto, derecha, onPress }) {
   const Cont = onPress ? Pressable : View;
   return (
-    <Cont onPress={onPress} style={onPress ? ({ pressed }) => [s.fila, presion(pressed, 0.985)] : s.fila}>
+    <Cont onPress={onPress} style={s.fila}>
       <Ico n={icono} s={28} color={c.gold} />
       <Text style={s.filaTxt}>{texto}</Text>
       {derecha}
@@ -65,7 +66,7 @@ export function BotonDorado({ texto, icono, onPress, disabled, outline, style })
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.boton, outline ? s.botonOutline : { backgroundColor: c.gold }, presion(pressed, 0.96), disabled && { opacity: 0.5 }, style]}
+      style={[s.boton, outline ? s.botonOutline : { backgroundColor: c.gold }, disabled && { opacity: 0.5 }, style]}
     >
       {!!icono && <Ico n={icono} s={22} color={outline ? c.gold : c.onGold} />}
       <Text style={[s.botonTxt, { color: outline ? c.gold : c.onGold }]}>{texto}</Text>
@@ -75,11 +76,11 @@ export function BotonDorado({ texto, icono, onPress, disabled, outline, style })
 
 export function Footer() {
   return (
-    <View style={[{ alignItems: 'center', paddingVertical: 32 }, entrada(200, 8, 600)]}>
+    <Aparecer retraso={200} y={8} dur={600} style={{ alignItems: 'center', paddingVertical: 32 }}>
       <Logo variante="laetare" width={210} />
       <View style={{ height: 14 }} />
       <Logo variante="ermita" width={120} style={{ opacity: 0.8 }} />
-    </View>
+    </Aparecer>
   );
 }
 
@@ -95,8 +96,8 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, color: c.text, fontSize: 18, height: '100%' },
   seg: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: c.border,
@@ -109,10 +110,12 @@ const s = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 20,
     paddingVertical: 18,
-    gap: 16,
+    gap: 12,
+    rowGap: 10,
+    flexWrap: 'wrap',
     marginBottom: 12,
   },
-  filaTxt: { flex: 1, color: c.text, fontSize: 20 },
+  filaTxt: { flexGrow: 1, flexShrink: 1, flexBasis: 140, color: c.text, fontSize: 20 },
   boton: {
     flexDirection: 'row',
     alignItems: 'center',

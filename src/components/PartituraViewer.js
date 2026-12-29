@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Image, Pressable, StyleSheet, useWindowDimensions, ScrollView, Platform } from 'react-native';
+import { View, Image, StyleSheet, useWindowDimensions, ScrollView, Platform } from 'react-native';
+import { Pressable } from './Pres';
 import { Text } from './Texto';
 import Ico from './Ico';
 import AbcPlayer from './AbcPlayer';

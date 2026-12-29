@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text, TextInput } from '../components/Texto';
 import Ico from '../components/Ico';
 import AbcPlayer from '../components/AbcPlayer';

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text } from '../components/Texto';
 import Ico from '../components/Ico';
 import ChordLyrics from '../components/ChordLyrics';
@@ -11,7 +12,9 @@ import { useRouter } from '../router';
 import { todasSecciones as secciones } from '../data/secciones';
 import { transponerTono, INSTRUMENTOS, nombresNotas, infoTono, semitonosHacia, raizTransportada } from '../chords';
 import { c, serif, pagina } from '../theme';
-import { entrada, presion } from '../movimiento';
+import { entrada } from '../movimiento';
+import { useLayout } from '../layout';
+import { EsqueletoFilas, Esqueleto } from '../components/Esqueleto';
 
 function CancionVista({ id }) {
   const { porId, favs, toggleFav, ajustes, setAjuste } = useStore();
@@ -62,12 +65,40 @@ function CancionVista({ id }) {
   const nombres = canto.secciones.map((x) => (secciones.find((y) => y.id === x) || {}).nombre).filter(Boolean);
   const sub = [canto.autor, ...nombres].filter(Boolean).join(' · ');
   const tonoMostrado = transponerTono(canto.tono, semis, ajustes.notacion) || '–';
+  const { ancha } = useLayout();
   const nPart = canto.partitura.length;
   const instrumento = INSTRUMENTOS.find((x) => x.id === instr) || INSTRUMENTOS[0];
   const info = infoTono(canto.tono);
   const raizActual = raizTransportada(canto.tono, semis);
   const notas = nombresNotas(ajustes.notacion);
   const cambiarFuente = (d) => setAjuste('fuente', Math.max(12, Math.min(30, ajustes.fuente + d)));
+
+  const letraEl = canto.letra.trim() ? (
+    <ChordLyrics letra={canto.letra} semitonos={semis - capo} notacion={ajustes.notacion} mostrarAcordes={acordes} tam={ajustes.fuente} />
+  ) : (
+    <View style={s.vacio}>
+      <Text style={s.vacioTxt}>Este canto aún no tiene letra con acordes.</Text>
+      <BotonDorado texto="Agregar letra" icono="pencil" outline onPress={() => navegar('/editar/' + canto.id)} />
+    </View>
+  );
+  const hayImagen = canto.partitura.some((x) => x.tipo === 'foto' || x.tipo === 'imagen' || x.tipo === 'pdf');
+  const partEl = nPart ? (
+    <View>
+      {hayImagen && (
+        <Pressable onPress={() => navegar('/transponer/' + canto.id)} style={s.panelBtn} accessibilityLabel="Transponer esta partitura">
+          <Ico n="swap-vertical-bold" s={20} color={c.gold} />
+          <Text style={s.panelBtnTxt}>Transponer esta partitura (foto/PDF): convertir a notas y cambiar de tono</Text>
+        </Pressable>
+      )}
+      <PartituraViewer items={canto.partitura} onAbrirImagen={setVisor} semitonos={semis + instrumento.semis} titulo={canto.titulo} />
+    </View>
+  ) : (
+    <View style={s.vacio}>
+      <Ico n="image-multiple-outline" s={64} color={c.border} />
+      <Text style={s.vacioTxt}>Este canto aún no tiene partitura.</Text>
+      <BotonDorado texto="Agregar partitura con foto" icono="camera" onPress={() => navegar('/editar/' + canto.id)} />
+    </View>
+  );
 
   return (
     <View style={{ flex: 1 }}>
@@ -184,7 +215,7 @@ function CancionVista({ id }) {
         <Text style={[s.titulo, entrada(60, 8)]}>{canto.titulo}</Text>
         {!!sub && <Text style={s.sub}>{sub}</Text>}
 
-        <Segmented
+        {!(ancha && nPart > 0) && <Segmented
           style={{ marginTop: 18, marginBottom: 18 }}
           opciones={[
             { id: 'letra', label: 'Letra y acordes' },
@@ -192,33 +223,18 @@ function CancionVista({ id }) {
           ]}
           valor={tab}
           onChange={setTab}
-        />
+        />}
+        {ancha && nPart > 0 && <View style={{ height: 16 }} />}
 
-        {tab === 'letra' ? (
-          canto.letra.trim() ? (
-            <ChordLyrics letra={canto.letra} semitonos={semis - capo} notacion={ajustes.notacion} mostrarAcordes={acordes} tam={ajustes.fuente} />
-          ) : (
-            <View style={s.vacio}>
-              <Text style={s.vacioTxt}>Este canto aún no tiene letra con acordes.</Text>
-              <BotonDorado texto="Agregar letra" icono="pencil" outline onPress={() => navegar('/editar/' + canto.id)} />
-            </View>
-          )
-        ) : nPart ? (
-          <View>
-            {canto.partitura.some((x) => x.tipo === 'foto' || x.tipo === 'imagen' || x.tipo === 'pdf') && (
-              <Pressable onPress={() => navegar('/componer/' + canto.id)} style={s.panelBtn} accessibilityLabel="Hacer transponible">
-                <Ico n="music-note-plus" s={20} color={c.gold} />
-                <Text style={s.panelBtnTxt}>Hacer transponible: copiar esta partitura a notas editables</Text>
-              </Pressable>
-            )}
-            <PartituraViewer items={canto.partitura} onAbrirImagen={setVisor} semitonos={semis + instrumento.semis} titulo={canto.titulo} />
+        {ancha && nPart > 0 ? (
+          <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>{letraEl}</View>
+            <View style={{ flex: 1.1 }}>{partEl}</View>
           </View>
+        ) : tab === 'letra' ? (
+          letraEl
         ) : (
-          <View style={s.vacio}>
-            <Ico n="image-multiple-outline" s={64} color={c.border} />
-            <Text style={s.vacioTxt}>Este canto aún no tiene partitura.</Text>
-            <BotonDorado texto="Agregar partitura con foto" icono="camera" onPress={() => navegar('/editar/' + canto.id)} />
-          </View>
+          partEl
         )}
         <Footer />
       </ScrollView>
@@ -284,6 +300,14 @@ const s = StyleSheet.create({
 // Espera a que carguen los cantos guardados en el navegador (IndexedDB) antes de mostrar el canto.
 export default function Cancion({ id }) {
   const { cargado } = useStore();
-  if (!cargado) return <View style={{ flex: 1 }} />;
+  if (!cargado)
+    return (
+      <View style={{ flex: 1, padding: 16, paddingTop: 40, gap: 14 }}>
+        <Esqueleto w="60%" h={36} />
+        <Esqueleto w="35%" h={18} />
+        <View style={{ height: 10 }} />
+        <EsqueletoFilas n={4} />
+      </View>
+    );
   return <CancionVista id={id} />;
 }

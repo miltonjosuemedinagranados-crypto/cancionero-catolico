@@ -1,49 +1,52 @@
-// Movimiento sutil (solo web). Respeta "reducir movimiento" del sistema.
-import { Platform } from 'react-native';
+// Movimiento sutil basado en Animated (funciona igual en web y móvil).
+// Se activa con el interruptor "Animaciones" de la pestaña Grupo; ya no depende del ajuste de
+// "reducir movimiento" del sistema (en muchos Android viene activado sin saberlo).
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing } from 'react-native';
 
-const reducir =
-  Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
+let encendido = true;
+export const fijarAnimaciones = (v) => {
+  encendido = v !== false;
+};
+export const animacionesActivas = () => encendido;
 
-// Aparece con un leve desvanecido y ascenso.
-export const entrada = (retraso = 0, y = 10, dur = 380) =>
-  reducir || Platform.OS !== 'web'
-    ? null
-    : {
-        animationKeyframes: { from: { opacity: 0, transform: [{ translateY: y }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } },
-        animationDuration: dur + 'ms',
-        animationDelay: retraso + 'ms',
-        animationFillMode: 'both',
-        animationTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      };
+// Estas funciones de estilo existían en la versión anterior: ahora no hacen nada.
+export const entrada = () => null;
+export const zoomEntrada = () => null;
+export const presion = () => null;
+export const activo = () => null;
 
-// Aparece con un leve zoom (para logos y tarjetas destacadas).
-export const zoomEntrada = (retraso = 0, dur = 600) =>
-  reducir || Platform.OS !== 'web'
-    ? null
-    : {
-        animationKeyframes: { from: { opacity: 0, transform: [{ scale: 0.94 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } },
-        animationDuration: dur + 'ms',
-        animationDelay: retraso + 'ms',
-        animationFillMode: 'both',
-        animationTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      };
+// Aparece con desvanecido y un leve ascenso.
+export function Aparecer({ retraso = 0, y = 12, dur = 420, style, children, ...rest }) {
+  const v = useRef(new Animated.Value(encendido ? 0 : 1)).current;
+  useEffect(() => {
+    if (!encendido) return undefined;
+    const a = Animated.timing(v, { toValue: 1, duration: dur, delay: retraso, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, []);
+  return (
+    <Animated.View
+      {...rest}
+      style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [y, 0] }) }] }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
-// Al presionar se encoge un poco y vuelve suave.
-export const presion = (pressed, escala = 0.97) =>
-  reducir || Platform.OS !== 'web'
-    ? null
-    : {
-        transform: [{ scale: pressed ? escala : 1 }],
-        transitionProperty: 'transform, opacity',
-        transitionDuration: '140ms',
-        transitionTimingFunction: 'ease-out',
-        opacity: pressed ? 0.92 : 1,
-      };
-
-// Elemento activo: crece apenas.
-export const activo = (on, escala = 1.1) =>
-  reducir || Platform.OS !== 'web'
-    ? null
-    : { transform: [{ scale: on ? escala : 1 }], transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: 'ease-out' };
+// Zoom suave de entrada (logos).
+export function Zoom({ retraso = 0, dur = 700, style, children }) {
+  const v = useRef(new Animated.Value(encendido ? 0 : 1)).current;
+  useEffect(() => {
+    if (!encendido) return undefined;
+    const a = Animated.timing(v, { toValue: 1, duration: dur, delay: retraso, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, []);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}

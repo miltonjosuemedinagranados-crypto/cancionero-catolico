@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, useWindowDimensions } from 'react-native';
-import Logo from './Logo';
+import LogoDibujado from './LogoDibujado';
 import { c } from '../theme';
-import { zoomEntrada } from '../movimiento';
+import { animacionesActivas } from '../movimiento';
 
 export default function Splash() {
   const { width } = useWindowDimensions();
@@ -16,14 +16,14 @@ export default function Splash() {
         duration: 450,
         useNativeDriver: Platform.OS !== 'web',
       }).start(() => setVisible(false));
-    }, 1300);
+    }, animacionesActivas() ? 3000 : 900);
     return () => clearTimeout(t);
   }, []);
 
   if (!visible) return null;
   return (
     <Animated.View style={[s.cont, { opacity: opacidad }]} pointerEvents="none">
-      <Logo variante="laetare" width={Math.min(width * 0.78, 400)} style={zoomEntrada(100, 800)} />
+      <LogoDibujado width={Math.min(width * 0.78, 400)} />
     </Animated.View>
   );
 }

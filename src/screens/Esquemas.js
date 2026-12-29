@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text } from '../components/Texto';
 import Ico from '../components/Ico';
 import { Footer } from '../components/Piezas';
+import { EsqueletoFilas } from '../components/Esqueleto';
 import { SelectorCanto } from '../components/Modales';
 import { useStore } from '../store';
 import { useRouter } from '../router';
@@ -17,7 +19,8 @@ const fechaCorta = () => {
 };
 
 export default function Esquemas() {
-  const { esquemas, crearEsquema, borrarEsquema, renombrarEsquema, agregarAMomento, quitarDeMomento, porId } = useStore();
+  const { esquemas, cargado, crearEsquema, duplicarEsquema, moverEsquema, moverCantoEnMomento, borrarEsquema, renombrarEsquema, agregarAMomento, quitarDeMomento, porId } = useStore();
+  const [admin, setAdmin] = useState(false);
   const { navegar } = useRouter();
   const [selector, setSelector] = useState(null); // {eid, mi}
 
@@ -52,7 +55,15 @@ export default function Esquemas() {
         </Pressable>
       </View>
 
-      {esquemas.length === 0 ? (
+      {esquemas.length > 0 && (
+        <Pressable onPress={() => setAdmin((v) => !v)} style={[s.admin, admin && { backgroundColor: c.gold }]} accessibilityLabel="Administrar esquemas">
+          <Ico n={admin ? 'check' : 'tune-variant'} s={20} color={admin ? c.onGold : c.gold} />
+          <Text style={[s.adminTxt, admin && { color: c.onGold }]}>{admin ? 'Listo' : 'Administrar esquemas'}</Text>
+        </Pressable>
+      )}
+      {!cargado ? (
+        <View style={{ paddingTop: 16 }}><EsqueletoFilas n={3} /></View>
+      ) : esquemas.length === 0 ? (
         <View style={s.vacio}>
           <Ico n="format-list-checks" s={72} color={c.border} />
           <Text style={s.vacioTxt}>
@@ -60,14 +71,22 @@ export default function Esquemas() {
           </Text>
         </View>
       ) : (
-        esquemas.map((e) => (
+        esquemas.map((e, ei) => (
           <View key={e.id} style={s.tarjeta}>
             <View style={s.cab}>
               <Pressable style={{ flex: 1 }} onPress={() => renombrar(e)}>
                 <Text style={s.nombre}>{e.nombre}</Text>
               </Pressable>
+              {admin && (
+                <View style={s.herr}>
+                  <Pressable onPress={() => moverEsquema(e.id, -1)} hitSlop={8} disabled={ei === 0} accessibilityLabel="Subir esquema"><Ico n="arrow-up" s={22} color={ei === 0 ? c.border : c.gold} /></Pressable>
+                  <Pressable onPress={() => moverEsquema(e.id, 1)} hitSlop={8} disabled={ei === esquemas.length - 1} accessibilityLabel="Bajar esquema"><Ico n="arrow-down" s={22} color={ei === esquemas.length - 1 ? c.border : c.gold} /></Pressable>
+                  <Pressable onPress={() => renombrar(e)} hitSlop={8} accessibilityLabel="Renombrar"><Ico n="pencil" s={22} color={c.gold} /></Pressable>
+                  <Pressable onPress={() => duplicarEsquema(e.id)} hitSlop={8} accessibilityLabel="Duplicar esquema"><Ico n="content-copy" s={22} color={c.gold} /></Pressable>
+                </View>
+              )}
               <Pressable onPress={() => borrar(e)} hitSlop={10} accessibilityLabel="Eliminar esquema">
-                <Ico n="delete-outline" s={26} color={c.muted} />
+                <Ico n="delete-outline" s={26} color={admin ? c.danger : c.muted} />
               </Pressable>
             </View>
             {e.momentos.map((m, mi) => (
@@ -80,6 +99,12 @@ export default function Esquemas() {
                       <Pressable style={{ flex: 1 }} onPress={() => navegar('/cancion/' + cid)}>
                         <Text style={s.cantoTxt} numberOfLines={1}>{canto ? canto.titulo : '(canto eliminado)'}</Text>
                       </Pressable>
+                      {admin && (
+                        <>
+                          <Pressable onPress={() => moverCantoEnMomento(e.id, mi, cid, -1)} hitSlop={8} accessibilityLabel="Subir canto"><Ico n="chevron-up" s={24} color={c.gold} /></Pressable>
+                          <Pressable onPress={() => moverCantoEnMomento(e.id, mi, cid, 1)} hitSlop={8} accessibilityLabel="Bajar canto"><Ico n="chevron-down" s={24} color={c.gold} /></Pressable>
+                        </>
+                      )}
                       <Pressable onPress={() => quitarDeMomento(e.id, mi, cid)} hitSlop={10} accessibilityLabel="Quitar">
                         <Ico n="close" s={20} color={c.muted} />
                       </Pressable>
@@ -116,6 +141,9 @@ const s = StyleSheet.create({
   chipOnTxt: { color: c.onGold, fontSize: 22, fontWeight: '700', letterSpacing: 1 },
   chipOff: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.border, borderRadius: 18, paddingHorizontal: 22, paddingVertical: 18 },
   chipOffTxt: { color: c.gold, fontSize: 22, fontWeight: '700', letterSpacing: 1 },
+  admin: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginLeft: 16, marginTop: 14, borderWidth: 1.5, borderColor: c.gold, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8 },
+  adminTxt: { color: c.gold, fontSize: 14, fontWeight: '600' },
+  herr: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 14 },
   vacio: { alignItems: 'center', paddingTop: 70, paddingHorizontal: 32, gap: 20 },
   vacioTxt: { color: c.muted, fontSize: 22, textAlign: 'center', lineHeight: 32 },
   tarjeta: { backgroundColor: c.card, borderRadius: 18, margin: 16, marginBottom: 0, padding: 16 },

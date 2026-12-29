@@ -73,7 +73,7 @@ export function StoreProvider({ children }) {
   const [cargado, setCargado] = useState(!!cache);
   const [favs, setFavs] = useState(() => ls.leer('cc_favs', []));
   const [esquemas, setEsquemas] = useState(cache ? cache.esquemas : []);
-  const [ajustes, setAjustes] = useState(() => ({ notacion: 'latino', fuente: 17, ...ls.leer('cc_ajustes', {}) }));
+  const [ajustes, setAjustes] = useState(() => ({ notacion: 'latino', fuente: 17, animaciones: true, ...ls.leer('cc_ajustes', {}) }));
 
   // Cantos y esquemas del grupo: se cargan al abrir, al volver a la app y cada 30 s.
   const sincronizar = useCallback(async () => {
@@ -134,6 +134,27 @@ export function StoreProvider({ children }) {
       return n;
     });
   }, []);
+
+  const cambiarFavs = useCallback((fn) => {
+    setFavs((prev) => {
+      const n = fn(prev);
+      ls.guardar('cc_favs', n);
+      return n;
+    });
+  }, []);
+  const moverFav = useCallback(
+    (id, dir) =>
+      cambiarFavs((prev) => {
+        const i = prev.indexOf(id);
+        const j = i + dir;
+        if (i < 0 || j < 0 || j >= prev.length) return prev;
+        const n = [...prev];
+        [n[i], n[j]] = [n[j], n[i]];
+        return n;
+      }),
+    [cambiarFavs]
+  );
+  const quitarFavs = useCallback((ids) => cambiarFavs((prev) => (ids ? prev.filter((x) => !ids.includes(x)) : [])), [cambiarFavs]);
 
   // ---- cantos propios / editados
   const guardarCanto = useCallback(
@@ -217,6 +238,49 @@ export function StoreProvider({ children }) {
     [cambiarEsquemas]
   );
 
+  const duplicarEsquema = useCallback(
+    (id) =>
+      cambiarEsquemas((prev) => {
+        const e = prev.find((x) => x.id === id);
+        if (!e) return prev;
+        const copia = { ...JSON.parse(JSON.stringify(e)), id: uid('e_'), nombre: e.nombre + ' (copia)' };
+        return [copia, ...prev];
+      }),
+    [cambiarEsquemas]
+  );
+  const moverEsquema = useCallback(
+    (id, dir) =>
+      cambiarEsquemas((prev) => {
+        const i = prev.findIndex((x) => x.id === id);
+        const j = i + dir;
+        if (i < 0 || j < 0 || j >= prev.length) return prev;
+        const n = [...prev];
+        [n[i], n[j]] = [n[j], n[i]];
+        return n;
+      }),
+    [cambiarEsquemas]
+  );
+  const moverCantoEnMomento = useCallback(
+    (eid, mi, cid, dir) =>
+      cambiarEsquemas((prev) =>
+        prev.map((e) => {
+          if (e.id !== eid) return e;
+          return {
+            ...e,
+            momentos: e.momentos.map((m, k) => {
+              if (k !== mi) return m;
+              const i = m.cantoIds.indexOf(cid);
+              const j = i + dir;
+              if (i < 0 || j < 0 || j >= m.cantoIds.length) return m;
+              const ids = [...m.cantoIds];
+              [ids[i], ids[j]] = [ids[j], ids[i]];
+              return { ...m, cantoIds: ids };
+            }),
+          };
+        })
+      ),
+    [cambiarEsquemas]
+  );
   const borrarEsquema = useCallback((id) => cambiarEsquemas((prev) => prev.filter((e) => e.id !== id)), [cambiarEsquemas]);
   const renombrarEsquema = useCallback(
     (id, nombre) => cambiarEsquemas((prev) => prev.map((e) => (e.id === id ? { ...e, nombre } : e))),
@@ -254,9 +318,9 @@ export function StoreProvider({ children }) {
   );
 
   const valor = {
-    cargado, errorNube, sincronizar, cantos, porId, esBase, ajustes, setAjuste, favs, toggleFav,
+    cargado, errorNube, sincronizar, cantos, porId, esBase, ajustes, setAjuste, favs, toggleFav, moverFav, quitarFavs,
     guardarCanto, eliminarCanto, guardarFoto, borrarFoto, nuevoId,
-    esquemas, crearEsquema, borrarEsquema, renombrarEsquema, agregarAMomento, quitarDeMomento,
+    esquemas, crearEsquema, duplicarEsquema, moverEsquema, moverCantoEnMomento, borrarEsquema, renombrarEsquema, agregarAMomento, quitarDeMomento,
   };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

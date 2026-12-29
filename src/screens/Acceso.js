@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Pressable } from '../components/Pres';
 import { Text, TextInput } from '../components/Texto';
-import Logo from '../components/Logo';
+import LogoDibujado from '../components/LogoDibujado';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
 import { c, serif } from '../theme';
@@ -37,7 +38,7 @@ export default function Acceso() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.cont} keyboardShouldPersistTaps="handled">
-      <Logo variante="laetare" width={230} style={zoomEntrada(0, 700)} />
+      <LogoDibujado width={230} />
       <Text style={[s.titulo, entrada(150)]}>{modo === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta'}</Text>
       <TextInput value={email} onChangeText={setEmail} placeholder="Teléfono, correo o usuario" placeholderTextColor={c.muted} style={s.input} autoCapitalize="none" autoComplete="username" />
       <TextInput value={pass} onChangeText={setPass} placeholder="Contraseña (mínimo 6 caracteres)" placeholderTextColor={c.muted} style={s.input} secureTextEntry autoComplete="password" onSubmitEditing={enviar} />
