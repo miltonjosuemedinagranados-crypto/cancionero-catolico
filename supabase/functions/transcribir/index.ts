@@ -19,29 +19,25 @@ Deno.serve(async (req) => {
 
     const { imagenes } = await req.json();
     if (!Array.isArray(imagenes) || !imagenes.length || imagenes.length > 4) return resp({ error: 'Envía de 1 a 4 imágenes.' }, 400);
-    const key = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!key) return resp({ error: 'Falta el secreto ANTHROPIC_API_KEY.' }, 500);
+    const key = Deno.env.get('GEMINI_API_KEY');
+    if (!key) return resp({ error: 'Falta el secreto GEMINI_API_KEY.' }, 500);
 
-    const contenido: unknown[] = imagenes.map((b: string) => ({
-      type: 'image',
-      source: { type: 'base64', media_type: 'image/jpeg', data: b },
-    }));
-    contenido.push({
-      type: 'text',
+    const partes: unknown[] = imagenes.map((b: string) => ({ inline_data: { mime_type: 'image/jpeg', data: b } }));
+    partes.push({
       text:
         'Transcribe esta partitura a notación ABC (abcjs). Reglas: incluye X:1, T: (título si se ve), M:, L:, Q: si aparece, K: (tono). ' +
         'Pon los acordes entre comillas antes de la nota, p. ej. "Am"C2. Pon la letra en líneas w: debajo de cada pentagrama. ' +
         'Si hay varias páginas, continúa en un solo tune. Si hay varias voces, transcribe solo la melodía principal (voz superior). ' +
         'No inventes lo que no se vea. Responde ÚNICAMENTE con el ABC, sin explicaciones ni bloques de código.',
     });
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
       method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content: contenido }] }),
+      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { temperature: 0.1, maxOutputTokens: 8000 } }),
     });
     const d = await r.json();
     if (!r.ok) return resp({ error: (d && d.error && d.error.message) || 'Error de la IA.' }, 502);
-    let abc = ((d.content || []).find((x: { type: string }) => x.type === 'text') || {}).text || '';
+    let abc = (((d.candidates || [])[0] || {}).content || {}).parts?.map((p: { text?: string }) => p.text || '').join('') || '';
     abc = abc.replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
     return resp({ abc });
   } catch (e) {

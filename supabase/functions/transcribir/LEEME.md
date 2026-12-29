@@ -1,8 +1,8 @@
-# Activar "Transcribir foto con IA"
+# Activar "Transcribir foto con IA" (gratis, con Gemini)
 
-1. En console.anthropic.com crea una API key y carga un poco de saldo (cada foto cuesta centavos).
-2. Supabase → Edge Functions → Secrets → agrega `ANTHROPIC_API_KEY` con esa clave.
-3. Supabase → Edge Functions → Deploy a new function (editor en el panel) → nombre `transcribir` → pega `index.ts`.
+1. Entra a aistudio.google.com/apikey con tu cuenta Google y toca "Crear clave de API". No pide tarjeta.
+2. Supabase -> Edge Functions -> Secrets -> agrega `GEMINI_API_KEY` con esa clave.
+3. Supabase -> Edge Functions -> Deploy a new function (editor del panel) -> nombre `transcribir` -> pega `index.ts`.
 4. En la función, desactiva "Verify JWT" y despliega.
 
-La transcripción de fotos no es perfecta: siempre revisa y corrige el ABC.
+El plan gratis tiene límite diario. La transcripción no es perfecta: revisa y corrige el ABC.
