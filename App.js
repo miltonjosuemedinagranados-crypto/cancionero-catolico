@@ -49,12 +49,12 @@ function Raiz() {
 }
 
 function Puerta() {
-  const { estado } = useAuth();
+  const { estado, grupo } = useAuth();
   if (estado === 'cargando') return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (estado === 'sinsesion') return <Acceso />;
   if (estado === 'singrupo') return <GrupoPantalla />;
   return (
-    <StoreProvider>
+    <StoreProvider key={grupo.id}>
       <Raiz />
       <Splash />
     </StoreProvider>

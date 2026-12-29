@@ -10,7 +10,7 @@ import { zoomEntrada, entrada } from '../movimiento';
 
 // Pantalla para quien aún no pertenece a un grupo: unirse con código o crear uno.
 export default function Grupo() {
-  const { crearGrupo, unirse, salir, sesion } = useAuth();
+  const { crearGrupo, unirse, usarSolo, salir, sesion } = useAuth();
   const [modo, setModo] = useState('unirse');
   const [nombre, setNombre] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -27,6 +27,17 @@ export default function Grupo() {
     try {
       if (modo === 'unirse') await unirse(codigo, nombre);
       else await crearGrupo(nombreGrupo, nombre);
+    } catch (e) {
+      setError(e.message);
+      setOcupado(false);
+    }
+  };
+
+  const solo = async () => {
+    setError('');
+    setOcupado(true);
+    try {
+      await usarSolo(nombre);
     } catch (e) {
       setError(e.message);
       setOcupado(false);
@@ -54,6 +65,12 @@ export default function Grupo() {
       {!!error && <Text style={s.error}>{error}</Text>}
       <View style={{ width: '100%', marginTop: 8 }}>
         <BotonDorado texto={ocupado ? 'Un momento…' : modo === 'unirse' ? 'Unirme al grupo' : 'Crear grupo'} onPress={enviar} disabled={ocupado} />
+      </View>
+      <View style={{ width: '100%', marginTop: 14 }}>
+        <BotonDorado texto="Usar la app solo (sin grupo)" icono="account" outline onPress={solo} disabled={ocupado} />
+        <Text style={{ color: c.muted, fontSize: 13, marginTop: 8, textAlign: 'center' }}>
+          Tendrás tu propio cantorial. Más adelante puedes invitar a otros o unirte a un grupo desde la pestaña Grupo.
+        </Text>
       </View>
       <Pressable onPress={salir} style={{ marginTop: 20 }}><Text style={s.enlace}>Cerrar sesión</Text></Pressable>
     </ScrollView>

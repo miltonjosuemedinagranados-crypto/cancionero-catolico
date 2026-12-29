@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { Text } from '../components/Texto';
+import { Text, TextInput } from '../components/Texto';
 import Ico from '../components/Ico';
 import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
@@ -10,7 +10,11 @@ import { c, serif, pagina } from '../theme';
 import { entrada } from '../movimiento';
 
 export default function Equipo() {
-  const { grupo, sesion, miembros, quitar, nuevoCodigo, salir } = useAuth();
+  const { grupo, grupos, sesion, miembros, quitar, nuevoCodigo, salir, elegirGrupo, crearGrupo, unirse } = useAuth();
+  const [modo, setModo] = useState(null);
+  const [nombreG, setNombreG] = useState('');
+  const [codigoG, setCodigoG] = useState('');
+  const [ocupado, setOcupado] = useState(false);
   const { volver } = useRouter();
   const [lista, setLista] = useState([]);
   const [msg, setMsg] = useState('');
@@ -37,6 +41,23 @@ export default function Equipo() {
     if (!window.confirm('El código anterior dejará de funcionar. ¿Generar uno nuevo?')) return;
     try { await nuevoCodigo(); setMsg('Código nuevo generado.'); } catch (e) { setMsg(e.message); }
   };
+  const agregarGrupo = async () => {
+    setMsg('');
+    setOcupado(true);
+    try {
+      if (modo === 'crear') {
+        if (!nombreG.trim()) throw new Error('Escribe el nombre del grupo.');
+        await crearGrupo(nombreG, grupo.miNombre);
+      } else {
+        if (!codigoG.trim()) throw new Error('Escribe el código de invitación.');
+        await unirse(codigoG, grupo.miNombre);
+      }
+      setModo(null); setNombreG(''); setCodigoG('');
+    } catch (e) {
+      setMsg(e.message);
+    }
+    setOcupado(false);
+  };
   const quitarA = async (m) => {
     if (!window.confirm('¿Quitar a ' + (m.nombre || 'esta persona') + ' del grupo?')) return;
     try { await quitar(m.user_id); await cargar(); } catch (e) { setMsg(e.message); }
@@ -52,7 +73,7 @@ export default function Equipo() {
       <Text style={s.grupo}>{grupo.nombre}</Text>
 
       <View style={[s.caja, entrada(80)]}>
-        <Text style={s.et}>Código de invitación</Text>
+        <Text style={s.et}>Código para invitar a otros a «{grupo.nombre}»</Text>
         <Text style={s.codigo} selectable>{grupo.codigo}</Text>
         <View style={s.fila}>
           <BotonDorado texto="Compartir invitación" icono="share-variant" onPress={compartir} />
@@ -81,6 +102,35 @@ export default function Equipo() {
         </View>
       ))}
 
+      <Text style={[s.et, { marginTop: 26 }]}>Mis grupos</Text>
+      {grupos.map((g) => (
+        <Pressable key={g.id} onPress={() => elegirGrupo(g.id)} style={[s.miembro, g.id === grupo.id && { borderWidth: 1.5, borderColor: c.gold }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.nombre}>{g.nombre}</Text>
+            <Text style={s.rol}>{g.id === grupo.id ? 'Grupo actual' : 'Toca para cambiar a este grupo'}</Text>
+          </View>
+          {g.id === grupo.id && <Ico n="check-circle" s={24} color={c.gold} />}
+        </Pressable>
+      ))}
+      {modo ? (
+        <View style={[s.caja, { marginTop: 10 }]}>
+          {modo === 'crear' ? (
+            <TextInput value={nombreG} onChangeText={setNombreG} placeholder="Nombre del grupo nuevo" placeholderTextColor={c.muted} style={s.input} />
+          ) : (
+            <TextInput value={codigoG} onChangeText={(t) => setCodigoG(t.toUpperCase())} placeholder="Código de invitación" placeholderTextColor={c.muted} style={s.input} autoCapitalize="characters" />
+          )}
+          <View style={s.fila}>
+            <BotonDorado texto={ocupado ? 'Un momento…' : modo === 'crear' ? 'Crear grupo' : 'Unirme'} onPress={agregarGrupo} disabled={ocupado} />
+            <BotonDorado texto="Cancelar" outline onPress={() => setModo(null)} />
+          </View>
+        </View>
+      ) : (
+        <View style={[s.fila, { marginTop: 10 }]}>
+          <BotonDorado texto="Crear otro grupo" icono="plus" outline onPress={() => setModo('crear')} />
+          <BotonDorado texto="Unirme con código" icono="key" outline onPress={() => setModo('unirse')} />
+        </View>
+      )}
+
       <View style={{ marginTop: 28 }}>
         <Text style={s.rol}>Sesión: {verIdentificador(sesion.user.email)}</Text>
         <View style={{ marginTop: 10 }}><BotonDorado texto="Cerrar sesión" icono="logout" outline onPress={salir} /></View>
@@ -99,6 +149,7 @@ const s = StyleSheet.create({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   enlace: { color: c.gold, fontSize: 15 },
   msg: { color: c.muted, fontSize: 14, marginTop: 10 },
+  input: { backgroundColor: c.bg, color: c.text, borderRadius: 12, padding: 12, fontSize: 16, borderWidth: 1, borderColor: c.border, marginBottom: 12 },
   miembro: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 14, padding: 14, marginTop: 8 },
   nombre: { color: c.text, fontSize: 17 },
   rol: { color: c.muted, fontSize: 13, marginTop: 2 },
