@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, StatusBar, Platform } from 'react-native';
+import { View, Text, Pressable, StatusBar, Platform } from 'react-native';
 import { RouterProvider, useRouter } from './src/router';
 import { StoreProvider } from './src/store';
 import { AuthProvider, useAuth } from './src/auth';
@@ -71,6 +71,23 @@ function Puerta() {
   );
 }
 
+class Seguro extends React.Component {
+  constructor(p) { super(p); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, justifyContent: 'center' }}>
+        <Text style={{ color: c.text, fontSize: 22, marginBottom: 10 }}>Algo salió mal</Text>
+        <Text style={{ color: c.muted, fontSize: 13, marginBottom: 20 }}>{String(this.state.error && this.state.error.message ? this.state.error.message : this.state.error)}</Text>
+        <Pressable onPress={() => window.location.reload()} style={{ backgroundColor: c.gold, padding: 14, borderRadius: 12, alignItems: 'center' }}>
+          <Text style={{ color: c.onGold, fontWeight: '700' }}>Recargar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+}
+
 export default function App() {
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -104,11 +121,13 @@ export default function App() {
     }
   }, []);
   return (
-    <RouterProvider>
-      <AuthProvider>
-        <StatusBar barStyle="light-content" backgroundColor={c.bg} />
-        <Puerta />
-      </AuthProvider>
-    </RouterProvider>
+    <Seguro>
+      <RouterProvider>
+        <AuthProvider>
+          <StatusBar barStyle="light-content" backgroundColor={c.bg} />
+          <Seguro><Puerta /></Seguro>
+        </AuthProvider>
+      </RouterProvider>
+    </Seguro>
   );
 }

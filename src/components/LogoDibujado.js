@@ -16,7 +16,12 @@ export default function LogoDibujado({ width = 240 }) {
     const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setListo(true)); });
     return () => { cancelAnimationFrame(a); if (b) cancelAnimationFrame(b); };
   }, []);
-  const uri = Image.resolveAssetSource(FUENTE).uri;
+  let uri = null;
+  try {
+    const r = typeof FUENTE === 'string' ? { uri: FUENTE } : Image.resolveAssetSource ? Image.resolveAssetSource(FUENTE) : FUENTE;
+    uri = r && r.uri ? r.uri : null;
+  } catch (e) {}
+  if (!uri || typeof document === 'undefined') return <Image source={FUENTE} resizeMode="contain" style={{ width, height: width * RATIO }} accessibilityLabel="Coro Laetare" />;
   const base = { display: 'block', width, height: width * RATIO };
   const estilo = anim
     ? {
