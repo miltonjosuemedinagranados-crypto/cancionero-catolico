@@ -30,21 +30,36 @@ Deno.serve(async (req) => {
         'Si hay varias páginas, continúa en un solo tune. Si hay varias voces, transcribe solo la melodía principal (voz superior). ' +
         'No inventes lo que no se vea. Responde ÚNICAMENTE con el ABC, sin explicaciones ni bloques de código.',
     });
-    const modelos = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].filter(Boolean) as string[];
+    const modelos = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean) as string[];
     let d: any = null;
-    let ultimoError = 'Error de la IA.';
+    let ultimoError = '';
+    let saturado = false;
+    const inicio = Date.now();
     for (const m of modelos) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-        method: 'POST',
-        headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { temperature: 0.1, maxOutputTokens: 8000 } }),
-      });
-      const j = await r.json();
-      if (r.ok) { d = j; break; }
-      ultimoError = (j && j.error && j.error.message) || ultimoError;
-      if (r.status !== 404 && r.status !== 400) break; // solo se prueba otro modelo si éste no existe o no está disponible
+      if (Date.now() - inicio > 100000) break; // la función tiene un límite de tiempo; se responde antes de que se corte
+      const ctl = new AbortController();
+      const reloj = setTimeout(() => ctl.abort(), 45000);
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+          method: 'POST',
+          signal: ctl.signal,
+          headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { temperature: 0.1, maxOutputTokens: 8000 } }),
+        });
+        const j = await r.json();
+        if (r.ok) { d = j; break; }
+        if (r.status === 429 || r.status === 503 || r.status === 500) saturado = true;
+        ultimoError = (j && j.error && j.error.message) || ultimoError;
+        if (r.status === 401 || r.status === 403) break; // clave inválida: no tiene caso seguir
+      } catch (e) {
+        saturado = true; // tardó demasiado o se cortó la conexión
+      } finally {
+        clearTimeout(reloj);
+      }
     }
-    if (!d) return resp({ error: ultimoError }, 502);
+    if (!d) {
+      return resp({ error: saturado ? 'El servicio de IA está saturado por alta demanda. Espera un minuto y vuelve a intentar.' : ultimoError || 'Error de la IA.' }, 503);
+    }
     let abc = (((d.candidates || [])[0] || {}).content || {}).parts?.map((p: { text?: string }) => p.text || '').join('') || '';
     abc = abc.replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
     return resp({ abc });

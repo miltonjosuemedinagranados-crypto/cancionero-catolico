@@ -149,7 +149,7 @@ export async function transcribir(imagenes) {
       body: JSON.stringify({ imagenes }),
     });
   } catch (e) {
-    throw new Error(traducir(e.message));
+    throw new Error('No se pudo contactar la transcripción (tardó demasiado o la función no está activa). Prueba con una sola foto, más pequeña, o inténtalo en un minuto.');
   }
   const txt = await r.text();
   let d = null;

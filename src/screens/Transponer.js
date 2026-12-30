@@ -65,7 +65,7 @@ export default function Transponer({ cantoId }) {
     setOcupado(true);
     try {
       const lista = [];
-      for (const f of archivos.slice(0, 4)) lista.push(await aBase64(await prepararImagen(f, 1800, 0.85)));
+      for (const f of archivos.slice(0, 4)) lista.push(await aBase64(await prepararImagen(f, 1400, 0.8)));
       const r = await transcribir(lista);
       if (!/^\s*[A-Za-z]:/m.test(r || '')) throw new Error('La IA no devolvió una partitura válida. Prueba con una foto más nítida y de frente.');
       setAbc(r); setXml(''); setSemis(0); setEditar(true);
