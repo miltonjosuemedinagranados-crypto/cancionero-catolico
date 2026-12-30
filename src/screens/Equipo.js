@@ -7,7 +7,6 @@ import { BotonDorado } from '../components/Piezas';
 import { useAuth } from '../auth';
 import { verIdentificador } from '../nube';
 import { useRouter } from '../router';
-import { useStore } from '../store';
 import { c, serif, pagina } from '../theme';
 import { entrada } from '../movimiento';
 
@@ -18,7 +17,6 @@ export default function Equipo() {
   const [codigoG, setCodigoG] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const { volver } = useRouter();
-  const { ajustes, setAjuste } = useStore();
   const [lista, setLista] = useState([]);
   const [msg, setMsg] = useState('');
   const esAdmin = grupo.rol === 'admin';
@@ -134,20 +132,6 @@ export default function Equipo() {
         </View>
       )}
 
-      <View style={{ marginTop: 28 }}>
-        <Pressable onPress={() => setAjuste('animaciones', !ajustes.animaciones)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 12, padding: 14 }} accessibilityLabel="Animaciones">
-          <Ico n={ajustes.animaciones ? 'toggle-switch' : 'toggle-switch-off-outline'} s={34} color={ajustes.animaciones ? c.gold : c.muted} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Animaciones</Text>
-            <Text style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>Logo, transiciones y efectos. Funcionan aunque el teléfono tenga las animaciones reducidas.</Text>
-          </View>
-        </Pressable>
-      </View>
-
-      <View style={{ marginTop: 20 }}>
-        <Text style={s.rol}>Sesión: {verIdentificador(sesion.user.email)}</Text>
-        <View style={{ marginTop: 10 }}><BotonDorado texto="Cerrar sesión" icono="logout" outline onPress={salir} /></View>
-      </View>
     </ScrollView>
   );
 }
