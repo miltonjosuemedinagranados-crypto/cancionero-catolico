@@ -13,6 +13,7 @@ const TABS = [
   { ruta: '/esquemas', label: 'Esquemas', icono: 'format-list-bulleted' },
   { ruta: '/favoritos', label: 'Favoritos', icono: 'heart-outline' },
   { ruta: '/equipo', label: 'Grupo', icono: 'account-group' },
+  { ruta: '/ajustes', label: 'Ajustes', icono: 'cog-outline' },
 ];
 
 // Barra inferior (o lateral en celular horizontal) con "pastilla" que se desliza hasta la pestaña activa.
@@ -31,7 +32,7 @@ export default function TabBar() {
   const n = TABS.length;
   const porcentaje = (i) => (i * 100) / n + '%';
   const pastilla = celularHorizontal
-    ? { left: 6, right: 6, height: '25%', top: pos.interpolate({ inputRange: [0, n - 1], outputRange: ['0%', porcentaje(n - 1)] }) }
+    ? { left: 6, right: 6, height: 100 / n + '%', top: pos.interpolate({ inputRange: [0, n - 1], outputRange: ['0%', porcentaje(n - 1)] }) }
     : { top: 6, bottom: 6, width: porcentaje(1), left: pos.interpolate({ inputRange: [0, n - 1], outputRange: ['0%', porcentaje(n - 1)] }) };
 
   return (

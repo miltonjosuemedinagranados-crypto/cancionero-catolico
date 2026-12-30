@@ -1,57 +1,39 @@
-import React from 'react';
-import { View } from 'react-native';
-import datos from '../data/logoPaths';
+import React, { useEffect, useState } from 'react';
+import { Image } from 'react-native';
 import { animacionesActivas } from '../movimiento';
 
-const COLOR = { cream: '#F7F4EE', gold: '#B8955A' };
+const FUENTE = require('../../assets/logos/laetare-claro.png');
+const RATIO = 370 / 547;
+const CURVA = 'cubic-bezier(.45,.05,.25,1)';
 
-// Logo vectorial que se "dibuja" solo: primero los trazos, luego se rellena. Solo web.
+// Logo original (sin redibujar) que aparece con un barrido suave de izquierda a derecha. Solo web.
 export default function LogoDibujado({ width = 240 }) {
   const anim = animacionesActivas();
-  const alto = (width * datos.h) / datos.w;
-  const hijos = [
-    React.createElement(
-      'style',
-      { key: 'st' },
-      '@keyframes cc-dibuja{to{stroke-dashoffset:0}}@keyframes cc-rellena{to{opacity:1}}@keyframes cc-trazo-fuera{to{opacity:0}}'
-    ),
-  ];
-  datos.capas.forEach((capa) => {
-    const col = COLOR[capa.color];
-    hijos.push(
-      React.createElement('path', {
-        key: 'f' + capa.color,
-        d: capa.relleno,
-        fill: col,
-        fillRule: 'evenodd',
-        style: anim ? { opacity: 0, animation: 'cc-rellena 0.8s ease ' + (capa.color === 'gold' ? 2.1 : 1.7) + 's forwards' } : undefined,
-      })
-    );
-    if (anim) {
-      capa.rastros.forEach((p, i) =>
-        hijos.push(
-          React.createElement('path', {
-            key: 't' + capa.color + i,
-            d: p.d,
-            fill: 'none',
-            stroke: col,
-            strokeWidth: 1.4,
-            strokeLinejoin: 'round',
-            pathLength: 1,
-            style: {
-              strokeDasharray: 1,
-              strokeDashoffset: 1,
-              animation:
-                'cc-dibuja 1.5s ease-in-out ' + (0.1 + p.x * 0.5).toFixed(2) + 's forwards, cc-trazo-fuera 0.5s ease 2.4s forwards',
-            },
-          })
-        )
-      );
-    }
-  });
-  return (
-    <View style={{ width, height: alto }} accessibilityLabel="Coro Laetare">
-      {React.createElement('svg', { viewBox: '0 0 ' + datos.w + ' ' + datos.h, width, height: alto, style: { display: 'block' } }, ...hijos)}
-    </View>
-  );
+  const [listo, setListo] = useState(!anim);
+  useEffect(() => {
+    if (!anim) return undefined;
+    let b;
+    const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setListo(true)); });
+    return () => { cancelAnimationFrame(a); if (b) cancelAnimationFrame(b); };
+  }, []);
+  const uri = Image.resolveAssetSource(FUENTE).uri;
+  const base = { display: 'block', width, height: width * RATIO };
+  const estilo = anim
+    ? {
+        ...base,
+        WebkitMaskImage: 'linear-gradient(100deg,#000 0%,#000 42%,transparent 58%)',
+        maskImage: 'linear-gradient(100deg,#000 0%,#000 42%,transparent 58%)',
+        WebkitMaskSize: '260% 100%',
+        maskSize: '260% 100%',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: listo ? '0% 0' : '100% 0',
+        maskPosition: listo ? '0% 0' : '100% 0',
+        opacity: listo ? 1 : 0,
+        transform: listo ? 'scale(1)' : 'scale(0.96)',
+        transition: 'mask-position 1.8s ' + CURVA + ', -webkit-mask-position 1.8s ' + CURVA + ', opacity 0.5s ease, transform 1.8s ' + CURVA,
+        willChange: 'mask-position, transform, opacity',
+      }
+    : base;
+  return React.createElement('img', { src: uri, alt: 'Coro Laetare', style: estilo, draggable: false });
 }

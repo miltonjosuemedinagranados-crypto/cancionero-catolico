@@ -39,12 +39,13 @@ const LET = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const BLANCAS = [0, 2, 4, 5, 7, 9, 11];
 const NOMBRE_DUR = (d, punto) => (DURS.find((x) => x.id === d) || DURS[2]).nombre + (punto ? ' con puntillo' : '');
 
-function Piano({ octava, activas, onTecla }) {
+const celularCompacto = () => 6;
+function Piano({ octava, activas, onTecla, alto = 120 }) {
   const n = 14;
   const w = 100 / n;
   const clave = (i) => 12 * (octava + 1 + Math.floor(i / 7)) + BLANCAS[i % 7];
   return (
-    <View style={s.piano}>
+    <View style={[s.piano, { height: alto }]}>
       {Array.from({ length: n }, (_, i) => {
         const m = clave(i);
         return (
@@ -65,10 +66,11 @@ function Piano({ octava, activas, onTecla }) {
   );
 }
 
+let COMPACTO = false;
 function Btn({ ico, texto, onPress, activo, color, ancho, etiqueta }) {
   return (
-    <Pressable onPress={onPress} accessibilityLabel={etiqueta || texto} style={[s.btn, ancho && { minWidth: ancho }, activo && { backgroundColor: color || c.gold }]}>
-      {!!ico && <Ico n={ico} s={24} color={activo ? c.onGold : c.text} />}
+    <Pressable onPress={onPress} accessibilityLabel={etiqueta || texto} style={[s.btn, COMPACTO && s.btnC, ancho && { minWidth: ancho }, activo && { backgroundColor: color || c.gold }]}>
+      {!!ico && <Ico n={ico} s={COMPACTO ? 20 : 24} color={activo ? c.onGold : c.text} />}
       {!!texto && <Text style={[s.btnTxt, activo && { color: c.onGold }]}>{texto}</Text>}
     </Pressable>
   );
@@ -79,6 +81,7 @@ export default function Componer({ cantoId }) {
   const origen = cantoId && cargado ? porId(cantoId) : null;
   const { navegar, volver } = useRouter();
   const { celularHorizontal } = useLayout();
+  COMPACTO = celularHorizontal;
 
   const [tab, setTab] = useState('notas');
   const [titulo, setTitulo] = useState('');
@@ -99,6 +102,7 @@ export default function Componer({ cantoId }) {
   const [pegado, setPegado] = useState('');
   const [aviso, setAviso] = useState('');
   const [sonando, setSonando] = useState(false);
+  const [pausado, setPausado] = useState(false);
   const [teclas, setTeclas] = useState([]);
   const [auto, setAuto] = useState(true);
 
@@ -202,8 +206,19 @@ export default function Componer({ cantoId }) {
     synth.current = null; temp.current = null;
     if (cursor.current && cursor.current.parentNode) cursor.current.parentNode.removeChild(cursor.current);
     cursor.current = null;
-    setSonando(false); setTeclas([]);
+    setSonando(false); setPausado(false); setTeclas([]);
   };
+  const pausar = () => {
+    try { synth.current && synth.current.pause(); } catch (e) {}
+    try { temp.current && temp.current.pause(); } catch (e) {}
+    setSonando(false); setPausado(true);
+  };
+  const continuar = () => {
+    try { synth.current && synth.current.resume(); } catch (e) { return reproducir(); }
+    try { temp.current && temp.current.pause(); } catch (e) {}
+    setPausado(false); setSonando(true);
+  };
+  const desdeInicio = () => { parar(); setTimeout(reproducir, 80); };
   useEffect(() => parar, []);
   const reproducir = async () => {
     setAviso('');
@@ -370,8 +385,9 @@ export default function Componer({ cantoId }) {
       case 'play':
         return (
           <View style={s.sub}>
-            <Btn ico={sonando ? 'stop' : 'play'} onPress={sonando ? parar : reproducir} activo={sonando} color="#4CAF50" etiqueta="Reproducir o parar" />
-            <Btn ico="skip-previous" onPress={() => { parar(); setSel(null); }} etiqueta="Inicio" />
+            <Btn ico={sonando ? 'pause' : 'play'} texto={sonando ? 'Pausa' : pausado ? 'Seguir' : 'Reproducir'} onPress={sonando ? pausar : pausado ? continuar : reproducir} activo={sonando} color="#4CAF50" etiqueta="Reproducir o pausar" />
+            <Btn ico="skip-previous" onPress={desdeInicio} etiqueta="Desde el inicio" />
+            {(sonando || pausado) && <Btn ico="stop" onPress={parar} etiqueta="Detener" />}
             <Btn texto={auto ? 'Auto-desplazar' : 'Sin desplazar'} onPress={() => setAuto((v) => !v)} />
             <Btn texto={porLinea + ' por línea'} onPress={() => setPorLinea((v) => (v >= 8 ? 1 : v + 1))} />
             <Btn ico="magnify-minus-outline" onPress={() => setZoom((v) => Math.max(0.6, +(v - 0.15).toFixed(2)))} etiqueta="Alejar" />
@@ -431,22 +447,24 @@ export default function Componer({ cantoId }) {
   const editar = !!nSel && tab !== 'ajustes' && tab !== 'play';
   const tabsBar = (
     <View style={s.tabs}>
+      {celularHorizontal && <Pressable onPress={volver} style={s.tabC} accessibilityLabel="Volver"><Ico n="arrow-left" s={22} color={c.gold} /></Pressable>}
       {PESTANAS.map((p, i) => (
         <Pressable key={p.id} onPress={() => { setTab(p.id); if (p.id !== 'play') parar(); }} escala={0.92} accessibilityLabel={p.est} style={[s.tab, { borderBottomColor: p.color }, tab === p.id && { backgroundColor: c.deep }]}>
           <Ico n={p.ico} s={26} color={tab === p.id ? p.color : c.text} />
           <Text style={s.tabN}>{i + 1}</Text>
         </Pressable>
       ))}
+      {celularHorizontal && <Pressable onPress={guardar} style={s.tabC} accessibilityLabel="Guardar"><Ico n="content-save" s={22} color={c.gold} /></Pressable>}
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={s.barra}>
+      {!celularHorizontal && <View style={s.barra}>
         <Pressable onPress={volver} hitSlop={10} accessibilityLabel="Volver"><Ico n="arrow-left" s={26} color={c.gold} /></Pressable>
         <Text style={s.cab} numberOfLines={1}>Compositor</Text>
-        <Btn ico="content-save" texto={celularHorizontal ? '' : 'Guardar'} onPress={guardar} activo color={c.gold} />
-      </View>
+        <Btn ico="content-save" texto="Guardar" onPress={guardar} activo color={c.gold} />
+      </View>}
       {tabsBar}
       {subfila()}
       {editar && (
@@ -528,17 +546,28 @@ export default function Componer({ cantoId }) {
         <View style={s.base}>
           {(tab === 'play' || tab === 'notas' || tab === 'silencios' || tab === 'acordes' || tab === 'artic' || tab === 'alter' || tab === 'dina') && (
             <View>
-              <View style={s.octavas}>
-                <Btn ico="chevron-left" onPress={() => setOct((v) => Math.max(2, v - 1))} etiqueta="Octava más grave" />
-                <Text style={s.valor}>Octavas {oct}–{oct + 1}</Text>
-                <Btn ico="chevron-right" onPress={() => setOct((v) => Math.min(6, v + 1))} etiqueta="Octava más aguda" />
-              </View>
-              <Piano octava={oct} activas={teclas} onTecla={tecla} />
+              {!celularHorizontal && (
+                <View style={s.octavas}>
+                  <Btn ico="chevron-left" onPress={() => setOct((v) => Math.max(2, v - 1))} etiqueta="Octava más grave" />
+                  <Text style={s.valor}>Octavas {oct}–{oct + 1}</Text>
+                  <Btn ico="chevron-right" onPress={() => setOct((v) => Math.min(6, v + 1))} etiqueta="Octava más aguda" />
+                </View>
+              )}
+              <Piano octava={oct} activas={teclas} onTecla={tecla} alto={celularHorizontal ? 56 : 120} />
             </View>
           )}
         </View>
       )}
-      <View style={s.estado}><Text style={s.estadoTxt}>{estado}{' · pentagrama ' + (act + 1) + (nSel ? ' · nota ' + (sel.k + 1) : '')}</Text></View>
+      <View style={[s.estado, celularHorizontal && { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 }]}>
+        {celularHorizontal && tab !== 'ajustes' && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 10 }}>
+            <Btn ico="chevron-left" onPress={() => setOct((v) => Math.max(2, v - 1))} etiqueta="Octava más grave" />
+            <Text style={s.estadoTxt}>Oct {oct}–{oct + 1}</Text>
+            <Btn ico="chevron-right" onPress={() => setOct((v) => Math.min(6, v + 1))} etiqueta="Octava más aguda" />
+          </View>
+        )}
+        <Text style={s.estadoTxt}>{estado}{' · pentagrama ' + (act + 1) + (nSel ? ' · nota ' + (sel.k + 1) : '')}</Text>
+      </View>
     </View>
   );
 }
@@ -547,14 +576,16 @@ const s = StyleSheet.create({
   barra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, gap: 10 },
   cab: { color: c.text, fontSize: 24, fontFamily: serif, flex: 1, marginLeft: 6 },
   tabs: { flexDirection: 'row', backgroundColor: c.card },
-  tab: { flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 4, borderBottomWidth: 4, borderBottomColor: c.border },
+  tabC: { width: 46, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, alignItems: 'center', paddingTop: celularCompacto(), paddingBottom: 4, borderBottomWidth: 4, borderBottomColor: c.border },
   tabN: { color: c.muted, fontSize: 9 },
-  sub: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 8, backgroundColor: c.deep, alignItems: 'center' },
+  sub: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 6, backgroundColor: c.deep, alignItems: 'center' },
   edit: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 8, backgroundColor: '#3B5BA9', alignItems: 'center' },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 44, minHeight: 44, paddingHorizontal: 10, borderRadius: 10, backgroundColor: c.card },
+  btnC: { minWidth: 34, minHeight: 34, paddingHorizontal: 8, borderRadius: 8 },
   btnTxt: { color: c.text, fontSize: 13, fontWeight: '600' },
   campo: { flex: 1, minWidth: 200, backgroundColor: c.card, color: c.text, borderRadius: 10, padding: 10, fontSize: 15, borderWidth: 1, borderColor: c.border },
-  hoja: { backgroundColor: c.text, margin: 8, borderRadius: 6, padding: 12, minHeight: 200 },
+  hoja: { backgroundColor: c.text, margin: 6, borderRadius: 6, padding: 8, minHeight: 120 },
   tituloHoja: { color: '#111', fontSize: 26, fontWeight: '700', textAlign: 'center' },
   subHoja: { color: '#555', fontSize: 12, textAlign: 'center', marginBottom: 6 },
   base: { backgroundColor: c.deep },

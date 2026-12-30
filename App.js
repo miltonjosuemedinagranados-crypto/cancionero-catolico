@@ -4,6 +4,7 @@ import { RouterProvider, useRouter } from './src/router';
 import { StoreProvider } from './src/store';
 import { AuthProvider, useAuth } from './src/auth';
 import Acceso from './src/screens/Acceso';
+import Ajustes from './src/screens/Ajustes';
 import Transponer from './src/screens/Transponer';
 import GrupoPantalla from './src/screens/Grupo';
 import Equipo from './src/screens/Equipo';
@@ -21,7 +22,7 @@ import { Aparecer, fijarAnimaciones } from './src/movimiento';
 import { useLayout } from './src/layout';
 import { useStore } from './src/store';
 
-const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos', '/equipo'];
+const RUTAS_CON_TABS = ['/', '/esquemas', '/favoritos', '/equipo', '/ajustes'];
 
 function Pantalla() {
   const { path } = useRouter();
@@ -30,6 +31,7 @@ function Pantalla() {
     case 'seccion': return <Seccion key={p[1]} id={p[1]} />;
     case 'cancion': return <Cancion key={p[1]} id={p[1]} />;
     case 'transponer': return <Transponer key={'tr' + (p[1] || '')} cantoId={p[1]} />;
+    case 'ajustes': return <Ajustes />;
     case 'equipo': return <Equipo />;
     case 'componer': return <Componer key={'componer' + (p[1] || '')} cantoId={p[1]} />;
     case 'agregar': return <EditarCanto key="nuevo" />;

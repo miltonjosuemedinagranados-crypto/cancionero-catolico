@@ -25,6 +25,9 @@ export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLin
   const temporizador = useRef(null);
   const [tempo, setTempo] = useState(100);
   const [sonando, setSonando] = useState(false);
+  const [pausado, setPausado] = useState(false);
+  const finRef = useRef(0);
+  const restante = useRef(0);
   const [bucle, setBucle] = useState(false);
   const [metro, setMetro] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -36,7 +39,31 @@ export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLin
     try { sintetizador.current && sintetizador.current.stop(); } catch (e) {}
     sintetizador.current = null;
     setSonando(false);
+    setPausado(false);
+    restante.current = 0;
   };
+
+  const alTerminar = () => {
+    sintetizador.current = null;
+    setSonando(false);
+    setPausado(false);
+    if (bucleRef.current) reproducir();
+  };
+  const pausar = () => {
+    try { sintetizador.current && sintetizador.current.pause(); } catch (e) {}
+    clearTimeout(temporizador.current);
+    restante.current = Math.max(0, finRef.current - Date.now());
+    setSonando(false);
+    setPausado(true);
+  };
+  const continuar = () => {
+    try { sintetizador.current && sintetizador.current.resume(); } catch (e) { return reproducir(); }
+    finRef.current = Date.now() + restante.current;
+    temporizador.current = setTimeout(alTerminar, restante.current);
+    setPausado(false);
+    setSonando(true);
+  };
+  const desdeInicio = () => { parar(); setTimeout(reproducir, 60); };
 
   useEffect(() => {
     let cancelado = false;
@@ -79,11 +106,8 @@ export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLin
       sintetizador.current = s;
       setSonando(true);
       const ms = visual.current.getTotalTime() * 1000 * factor + 400;
-      temporizador.current = setTimeout(() => {
-        sintetizador.current = null;
-        setSonando(false);
-        if (bucleRef.current) reproducir();
-      }, ms);
+      finRef.current = Date.now() + ms;
+      temporizador.current = setTimeout(alTerminar, ms);
     } catch (e) {
       setSonando(false);
       setAviso('No se pudo reproducir (' + (e && e.message ? e.message : e) + '). Necesita conexión a internet la primera vez para cargar los sonidos.');
@@ -164,7 +188,9 @@ export default function AbcPlayer({ texto, semitonos = 0, titulo, compasesPorLin
   return (
     <View>
       <View style={s.fila}>
-        <B icono={sonando ? 'stop' : 'play'} texto={sonando ? 'Parar' : 'Reproducir'} onPress={sonando ? parar : reproducir} activo={sonando} />
+        <B icono={sonando ? 'pause' : 'play'} texto={sonando ? 'Pausa' : pausado ? 'Seguir' : 'Reproducir'} onPress={sonando ? pausar : pausado ? continuar : reproducir} activo={sonando} />
+        <B icono="skip-previous" onPress={desdeInicio} etiqueta="Desde el inicio" />
+        {(sonando || pausado) && <B icono="stop" onPress={parar} etiqueta="Detener" />}
         <B icono="repeat" onPress={() => setBucle((v) => !v)} activo={bucle} etiqueta="Repetir en bucle" />
         <B icono="metronome" onPress={() => setMetro((v) => !v)} activo={metro} etiqueta="Metrónomo" />
         <View style={s.tempo}>

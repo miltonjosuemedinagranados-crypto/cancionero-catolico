@@ -16,7 +16,7 @@ export default function Splash() {
         duration: 450,
         useNativeDriver: Platform.OS !== 'web',
       }).start(() => setVisible(false));
-    }, animacionesActivas() ? 3000 : 900);
+    }, animacionesActivas() ? 2600 : 900);
     return () => clearTimeout(t);
   }, []);
 

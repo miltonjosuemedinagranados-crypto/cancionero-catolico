@@ -44,7 +44,19 @@ export default function Inicio() {
         <Buscador valor={q} onChange={setQ} placeholder="Buscar título, autor o letra" />
       </View>
       {!busca && !cargado && <EsqueletoTarjetas n={6} />}
-      {!busca && cargado && (
+      {!busca && cargado && cantos.length === 0 && (
+        <View>
+          <View style={s.vacio}>
+            <Ico n="music-note-plus" s={54} color={c.gold} />
+            <Text style={s.vacioTit}>Aún no hay cantos</Text>
+            <Text style={s.vacioTxt}>Agrega el primero y aquí aparecerán los cajones por tipo de canto (Misa, Adoración, Marianos…) y por tiempo litúrgico.</Text>
+          </View>
+          <FilaAccion icono="plus" texto="Agregar canto nuevo" onPress={() => navegar('/agregar')} />
+          <FilaAccion icono="music-note-plus" texto="Compositor de partituras" onPress={() => navegar('/componer')} />
+          <FilaAccion icono="swap-vertical-bold" texto="Transponer partitura" onPress={() => navegar('/transponer')} />
+        </View>
+      )}
+      {!busca && cargado && cantos.length > 0 && (
         <View>
           <GridSecciones lista={secciones} conteos={conteos} onAbrir={(id) => navegar('/seccion/' + id)} />
           <Text style={{ color: c.text, fontSize: 28, fontFamily: serif, marginTop: 6 }}>Tiempos litúrgicos</Text>
@@ -95,6 +107,9 @@ export default function Inicio() {
 }
 
 const s = StyleSheet.create({
+  vacio: { alignItems: 'center', padding: 24, marginTop: 8, marginBottom: 6, backgroundColor: c.card, borderRadius: 16, gap: 8 },
+  vacioTit: { color: c.text, fontSize: 26, fontFamily: serif },
+  vacioTxt: { color: c.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   titulos: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titulo: { color: c.text, fontSize: 50, fontFamily: serif },
   sub: { color: c.muted, fontSize: 20, letterSpacing: 1, marginTop: 2 },
