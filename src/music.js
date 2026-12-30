@@ -19,14 +19,36 @@ export const INSTRUMENTOS_MIDI = [
 ];
 export const TONOS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'Am', 'Em', 'Bm', 'F#m', 'Dm', 'Gm', 'Cm'];
 
-export const midiDe = (n) => 12 * (n.oct + 1) + BASE[n.letra] + (n.alt === '^' ? 1 : n.alt === '_' ? -1 : 0);
+const ORD_SOST = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
+const ORD_BEM = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
+const N_ARM = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Am: 0, Em: 1, Bm: 2, 'F#m': 3, Dm: -1, Gm: -2, Cm: -3 };
+// Alteraciones que impone la armadura: { F: '^', ... }
+export function mapaTono(tono) {
+  const n = N_ARM[tono] || 0;
+  const m = {};
+  if (n > 0) ORD_SOST.slice(0, n).forEach((l) => { m[l] = '^'; });
+  if (n < 0) ORD_BEM.slice(0, -n).forEach((l) => { m[l] = '_'; });
+  return m;
+}
+// Claves: base = nota diatónica (octava*7 + letra) de la línea inferior del pentagrama.
+export const CLAVES = [
+  { id: 'treble', nombre: 'Sol', base: 30 },
+  { id: 'bass', nombre: 'Fa', base: 18 },
+  { id: 'alto', nombre: 'Do (alto)', base: 24 },
+  { id: 'tenor', nombre: 'Do (tenor)', base: 22 },
+];
 
-function pitchAbc(n) {
+// alt: '^' sostenido, '_' bemol, '=' becuadro, '' = lo que diga la armadura
+const semAlt = (n, km) => (n.alt === '^' ? 1 : n.alt === '_' ? -1 : n.alt === '=' ? 0 : km && km[n.letra] === '^' ? 1 : km && km[n.letra] === '_' ? -1 : 0);
+export const midiDe = (n, km) => 12 * (n.oct + 1) + BASE[n.letra] + semAlt(n, km);
+
+function pitchAbc(n, km) {
   const o = n.oct;
   let l = o >= 5 ? n.letra.toLowerCase() : n.letra;
   if (o >= 6) l += "'".repeat(o - 5);
   if (o <= 3) l += ','.repeat(4 - o);
-  return (n.alt || '') + l;
+  const alt = n.alt === '=' ? (km && km[n.letra] ? '=' : '') : n.alt || '';
+  return alt + l;
 }
 
 const ARTIC = { stac: '.', acento: '!accent!', ferm: '!fermata!', tenuto: '!tenuto!', marc: '!marcato!' };
@@ -39,10 +61,7 @@ export const ARTICULACIONES = [
 ];
 export const DINAMICAS = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 
-// notas: [{tipo:'n', letra, oct, alt, dur, acorde, art, din, liga} | {tipo:'r', dur}]
-// Devuelve { abc, mapa } donde mapa = [{ idx, ini }] (posición de cada símbolo dentro del texto ABC).
-export function construirAbcMapa({ titulo, compas, tono, bpm, notas, letra, programa }) {
-  const medida = COMPASES[compas] || 16;
+function cuerpoVoz(notas, medida, km) {
   const cuerpo = [];
   const idxs = [];
   let pos = 0;
@@ -57,7 +76,7 @@ export function construirAbcMapa({ titulo, compas, tono, bpm, notas, letra, prog
       if (n.tipo === 'r') cuerpo.push('z' + num);
       else {
         const deco = primera ? (n.din ? '!' + n.din + '!' : '') + (n.art && ARTIC[n.art] ? ARTIC[n.art] : '') : '';
-        cuerpo.push((primera && n.acorde ? '"' + n.acorde.replace(/"/g, '') + '"' : '') + deco + pitchAbc(n) + num + (ligar ? '-' : ''));
+        cuerpo.push((primera && n.acorde ? '"' + n.acorde.replace(/"/g, '') + '"' : '') + deco + pitchAbc(n, km) + num + (ligar ? '-' : ''));
       }
       idxs.push(k);
       primera = false;
@@ -73,17 +92,35 @@ export function construirAbcMapa({ titulo, compas, tono, bpm, notas, letra, prog
   else if (cuerpo.length) {
     cuerpo.push('|]');
     idxs.push(-1);
+  } else {
+    cuerpo.push('z' + medida, '|]');
+    idxs.push(-1, -1);
   }
-  const cab = ['X:1', 'T:' + (titulo || 'Sin título'), 'M:' + compas, 'L:1/16', 'Q:1/4=' + bpm, '%%MIDI program ' + (programa || 0), 'K:' + tono];
-  const encabezado = cab.join('\n') + '\n';
+  return { cuerpo, idxs };
+}
+
+// pent: [{ clave, prog, notas: [{tipo:'n', letra, oct, alt, dur, acorde, art, din, liga} | {tipo:'r', dur}] }]
+// Devuelve { abc, mapa } con mapa = [{ v, idx, ini, fin }] (posición de cada símbolo en el texto ABC).
+export function construirAbcMapa({ titulo, compas, tono, bpm, pent, letra }) {
+  const medida = COMPASES[compas] || 16;
+  const km = mapaTono(tono);
+  const lista = pent && pent.length ? pent : [{ clave: 'treble', prog: 0, notas: [] }];
+  let txt = 'X:1\nT:' + (titulo || 'Sin título') + '\nM:' + compas + '\nL:1/16\nQ:1/4=' + bpm + '\n';
+  if (lista.length === 2) txt += '%%score {1 2}\n';
+  else if (lista.length > 2) txt += '%%score ' + lista.map((_, i) => i + 1).join(' ') + '\n';
+  lista.forEach((p, i) => { txt += 'V:' + (i + 1) + ' clef=' + (p.clave || 'treble') + '\n'; });
+  txt += 'K:' + tono + '\n';
   const mapa = [];
-  let off = encabezado.length;
-  cuerpo.forEach((t, i) => {
-    if (idxs[i] >= 0) mapa.push({ idx: idxs[i], ini: off });
-    off += t.length + 1;
+  lista.forEach((p, v) => {
+    txt += 'V:' + (v + 1) + '\n%%MIDI program ' + (p.prog || 0) + '\n';
+    const { cuerpo, idxs } = cuerpoVoz(p.notas || [], medida, km);
+    cuerpo.forEach((t, i) => {
+      if (idxs[i] >= 0) mapa.push({ v, idx: idxs[i], ini: txt.length, fin: txt.length + t.length });
+      txt += t + ' ';
+    });
+    txt += '\n';
+    if (v === 0 && letra && letra.trim()) txt += 'w: ' + letra.trim().replace(/\n+/g, ' ') + '\n';
   });
-  let abc = encabezado + (cuerpo.length ? cuerpo.join(' ') : 'z' + medida + ' |]');
-  if (letra && letra.trim()) abc += '\nw: ' + letra.trim().replace(/\n+/g, ' ');
-  return { abc, mapa };
+  return { abc: txt, mapa };
 }
 export const construirAbc = (p) => construirAbcMapa(p).abc;

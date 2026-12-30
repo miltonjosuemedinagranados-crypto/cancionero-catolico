@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla rápido. No toca los datos de Supabase.
-const V = 'cancionero-v4';
+const V = 'cancionero-v5';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/manifest.json', '/icon-192.png'])).then(() => self.skipWaiting()));
 });

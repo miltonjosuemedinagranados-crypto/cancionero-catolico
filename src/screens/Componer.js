@@ -9,7 +9,7 @@ import { useRouter } from '../router';
 import { useLayout } from '../layout';
 import { audioCtx, tonoMidi, descargar } from '../audio';
 import { transponerTono } from '../chords';
-import { COMPASES, INSTRUMENTOS_MIDI, TONOS, ARTICULACIONES, DINAMICAS, construirAbcMapa, midiDe } from '../music';
+import { COMPASES, INSTRUMENTOS_MIDI, TONOS, ARTICULACIONES, DINAMICAS, CLAVES, construirAbcMapa, midiDe, mapaTono } from '../music';
 import { c, serif } from '../theme';
 
 // Interfaz inspirada en el flujo de Maestro: 9 pestañas con subrayado de color, segunda fila de herramientas,
@@ -34,7 +34,8 @@ const DURS = [
 ];
 const SOST = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'];
 const ES_SOST = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
-const deMidi = (m) => ({ letra: SOST[m % 12], alt: ES_SOST[m % 12] ? '^' : '', oct: Math.floor(m / 12) - 1 });
+const deMidi = (m) => ({ letra: SOST[m % 12], alt: ES_SOST[m % 12] ? '^' : '=', oct: Math.floor(m / 12) - 1 });
+const LET = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const BLANCAS = [0, 2, 4, 5, 7, 9, 11];
 const NOMBRE_DUR = (d, punto) => (DURS.find((x) => x.id === d) || DURS[2]).nombre + (punto ? ' con puntillo' : '');
 
@@ -84,10 +85,10 @@ export default function Componer({ cantoId }) {
   const [compas, setCompas] = useState('4/4');
   const [tono, setTono] = useState('C');
   const [bpm, setBpm] = useState(90);
-  const [prog, setProg] = useState(0);
   const [porLinea, setPorLinea] = useState(4);
   const [zoom, setZoom] = useState(1);
-  const [notas, setNotas] = useState([]);
+  const [pent, setPent] = useState([{ clave: 'treble', prog: 0, notas: [] }]);
+  const [act, setAct] = useState(0);
   const [sel, setSel] = useState(null);
   const [letra, setLetra] = useState('');
   const [oct, setOct] = useState(4);
@@ -101,7 +102,10 @@ export default function Componer({ cantoId }) {
   const [teclas, setTeclas] = useState([]);
   const [auto, setAuto] = useState(true);
 
-  const { abc, mapa } = useMemo(() => construirAbcMapa({ titulo, compas, tono, bpm, notas, letra, programa: prog }), [titulo, compas, tono, bpm, notas, letra, prog]);
+  const { abc, mapa } = useMemo(() => construirAbcMapa({ titulo, compas, tono, bpm, pent, letra }), [titulo, compas, tono, bpm, pent, letra]);
+  const km = useMemo(() => mapaTono(tono), [tono]);
+  const notas = (pent[act] || pent[0]).notas;
+  const hayNotas = pent.some((p) => p.notas.length);
   const abcFinal = pegado.trim() && /^\s*X:/m.test(pegado) ? pegado : abc;
   const durEf = punto && dur > 1 ? Math.round(dur * 1.5) : dur;
 
@@ -115,37 +119,47 @@ export default function Componer({ cantoId }) {
   const selRef = useRef(sel);
   selRef.current = sel;
 
+  // Posiciones de cada nota dibujada: [{v, k, li, x1, x2, y1, y2}]
+  const recopilar = () => {
+    const out = [];
+    const vis = visual.current;
+    if (!vis) return out;
+    let li = -1;
+    (vis.lines || []).forEach((ln) => {
+      if (!ln.staff) return;
+      li += 1;
+      ln.staff.forEach((st) => {
+        ((st.voices && st.voices[0]) || []).forEach((e) => {
+          if (e.startChar === undefined || !e.abselem || !e.abselem.elemset) return;
+          const m = mapaRef.current.find((q) => e.startChar >= q.ini && e.startChar < q.fin);
+          if (!m) return;
+          let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
+          e.abselem.elemset.forEach((n) => {
+            try {
+              const b = n.getBBox();
+              x1 = Math.min(x1, b.x); x2 = Math.max(x2, b.x + b.width); y1 = Math.min(y1, b.y); y2 = Math.max(y2, b.y + b.height);
+            } catch (er) {}
+          });
+          if (x1 < 1e9) out.push({ v: m.v, k: m.idx, li, x1, x2, y1, y2 });
+        });
+      });
+    });
+    return out;
+  };
+
   const pintarSel = () => {
     try {
       const svg = caja.current && caja.current.querySelector('svg');
       if (!svg) return;
       if (selRect.current && selRect.current.parentNode) selRect.current.parentNode.removeChild(selRect.current);
       selRect.current = null;
-      const k = selRef.current;
-      const v = visual.current;
-      if (k === null || !v) return;
-      const ini = (mapaRef.current.find((m) => m.idx === k) || {}).ini;
-      if (ini === undefined) return;
-      let el = null;
-      (v.lines || []).forEach((ln) => {
-        const st = ln.staff && ln.staff[0];
-        if (!st) return;
-        (st.voices[0] || []).forEach((e) => {
-          if (e.startChar !== undefined && e.startChar >= ini && e.abselem && e.abselem.elemset && (!el || e.startChar < el.startChar)) {
-            const lim = (mapaRef.current.find((m) => m.idx === k + 1) || {}).ini;
-            if (lim === undefined || e.startChar < lim) el = e;
-          }
-        });
-      });
-      if (!el) return;
-      let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
-      el.abselem.elemset.forEach((n) => {
-        const b = n.getBBox();
-        x1 = Math.min(x1, b.x); x2 = Math.max(x2, b.x + b.width); y1 = Math.min(y1, b.y); y2 = Math.max(y2, b.y + b.height);
-      });
+      const q = selRef.current;
+      if (!q) return;
+      const n = recopilar().find((x) => x.v === q.v && x.k === q.k);
+      if (!n) return;
       const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      r.setAttribute('x', x1 - 4); r.setAttribute('width', x2 - x1 + 8);
-      r.setAttribute('y', y1 - 26); r.setAttribute('height', y2 - y1 + 52);
+      r.setAttribute('x', n.x1 - 4); r.setAttribute('width', n.x2 - n.x1 + 8);
+      r.setAttribute('y', n.y1 - 22); r.setAttribute('height', n.y2 - n.y1 + 44);
       r.setAttribute('fill', 'rgba(70,120,255,0.30)');
       r.setAttribute('pointer-events', 'none');
       svg.appendChild(r);
@@ -165,14 +179,7 @@ export default function Componer({ cantoId }) {
           responsive: 'resize',
           scale: zoom,
           add_classes: true,
-          staffwidth: 700,
           wrap: { minSpacing: 1.8, maxSpacing: 2.7, preferredMeasuresPerLine: porLinea },
-          clickListener: (el) => {
-            if (!el || el.startChar === undefined) return;
-            let k = null;
-            for (const m of mapaRef.current) if (m.ini <= el.startChar) k = m.idx;
-            if (k !== null) { setSel(k); setTab((t) => (t === 'play' || t === 'ajustes' ? 'notas' : t)); }
-          },
         };
         const r = abcjs.renderAbc(caja.current, abcFinal, op);
         visual.current = r && r[0];
@@ -237,48 +244,105 @@ export default function Componer({ cantoId }) {
   };
 
   // ---- edición
-  const destino = () => (sel !== null && sel < notas.length ? sel : notas.length - 1);
-  const insertar = (n) => {
+  const ponerNotas = (v, fn) => setPent((P) => P.map((p, i) => (i === v ? { ...p, notas: fn(p.notas) } : p)));
+  const activar = (v) => { setAct(v); setOct(((pent[v] || {}).clave === 'bass') ? 2 : 4); };
+  const insertarEn = (v, i, n) => {
     setAviso('');
-    const i = sel !== null && sel < notas.length ? sel + 1 : notas.length;
-    setNotas((v) => [...v.slice(0, i), n, ...v.slice(i)]);
-    setSel(i);
+    ponerNotas(v, (arr) => [...arr.slice(0, i), n, ...arr.slice(i)]);
+    setSel({ v, k: i });
+  };
+  const insertar = (n) => {
+    const arr = (pent[act] || pent[0]).notas;
+    const i = sel && sel.v === act && sel.k < arr.length ? sel.k + 1 : arr.length;
+    insertarEn(act, i, n);
+  };
+  const destino = () => {
+    if (sel && pent[sel.v] && sel.k < pent[sel.v].notas.length) return sel;
+    const arr = (pent[act] || pent[0]).notas;
+    return arr.length ? { v: act, k: arr.length - 1 } : null;
   };
   const cambiar = (fn) => {
-    const k = destino();
-    if (k < 0) return setAviso('Escribe una nota primero.');
-    setNotas((v) => v.map((n, i) => (i === k ? fn(n) : n)));
-    setSel(k);
+    const d = destino();
+    if (!d) return setAviso('Escribe una nota primero.');
+    ponerNotas(d.v, (arr) => arr.map((n, i) => (i === d.k ? fn(n) : n)));
+    setSel(d);
   };
   const tecla = (m) => {
     try { tonoMidi(m); } catch (e) {}
-    const p = deMidi(m);
-    insertar({ tipo: 'n', ...p, dur: durEf, acorde: acorde.trim() });
+    insertar({ tipo: 'n', ...deMidi(m), dur: durEf, acorde: acorde.trim() });
     setAcorde('');
   };
   const silencio = (d) => insertar({ tipo: 'r', dur: punto && d > 1 ? Math.round(d * 1.5) : d });
   const quitar = () => {
-    if (sel === null) return setNotas((v) => v.slice(0, -1));
-    setNotas((v) => v.filter((_, i) => i !== sel));
-    setSel(sel > 0 ? sel - 1 : notas.length > 1 ? 0 : null);
+    const d = destino();
+    if (!d) return;
+    ponerNotas(d.v, (arr) => arr.filter((_, i) => i !== d.k));
+    setSel(d.k > 0 ? { v: d.v, k: d.k - 1 } : null);
   };
-  const moverSel = (d) => setSel((k) => (notas.length ? Math.max(0, Math.min(notas.length - 1, (k === null ? (d > 0 ? -1 : notas.length) : k) + d)) : null));
-  const tono_ = (d) => cambiar((n) => {
+  const moverSel = (dir) => {
+    const d = destino();
+    if (!d) return;
+    const total = pent[d.v].notas.length;
+    const base = sel ? sel.k : dir > 0 ? -1 : total;
+    setSel({ v: d.v, k: Math.max(0, Math.min(total - 1, base + dir)) });
+  };
+  const tono_ = (dir) => cambiar((n) => {
     if (n.tipo !== 'n') return n;
-    const m = Math.max(24, Math.min(100, midiDe(n) + d));
+    const m = Math.max(24, Math.min(100, midiDe(n, km) + dir));
     try { tonoMidi(m); } catch (e) {}
     return { ...n, ...deMidi(m) };
   });
-  const largo = (d) => cambiar((n) => {
+  const largo = (dir) => cambiar((n) => {
     const orden = [1, 2, 4, 8, 16];
     const i = orden.indexOf(n.dur);
-    if (i < 0) return n;
-    return { ...n, dur: orden[Math.max(0, Math.min(4, i + d))] };
+    return i < 0 ? n : { ...n, dur: orden[Math.max(0, Math.min(4, i + dir))] };
   });
-  const alterar = (a) => cambiar((n) => (n.tipo === 'n' ? { ...n, alt: a } : n));
+  const alterar = (a) => cambiar((n) => (n.tipo === 'n' ? { ...n, alt: a === '' ? '=' : a } : n));
+
+  // Tocar el pentagrama: sobre una nota la selecciona; en un espacio escribe la nota con la duración elegida.
+  const alClic = (e) => {
+    try {
+      const svg = caja.current && caja.current.querySelector('svg');
+      if (!svg || !visual.current || tab === 'play') return;
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const info = recopilar();
+      const tol = 5;
+      const hit = info.find((n) => p.x >= n.x1 - tol && p.x <= n.x2 + tol && p.y >= n.y1 - tol && p.y <= n.y2 + tol);
+      if (hit) { setSel({ v: hit.v, k: hit.k }); activar(hit.v); return; }
+      const ys = [];
+      svg.querySelectorAll('.abcjs-staff').forEach((el) => { try { ys.push(Math.round(el.getBBox().y * 10) / 10); } catch (er) {} });
+      const u = [...new Set(ys)].sort((a, b) => a - b);
+      const nV = pent.length;
+      const grupos = [];
+      for (let i = 0; i + 4 < u.length; i += 5) grupos.push({ top: u[i], bottom: u[i + 4] });
+      if (!grupos.length) return setAviso('Toca el piano de abajo para escribir.');
+      let t = 0, mejor = 1e9;
+      grupos.forEach((g, i) => { const d = Math.abs((g.top + g.bottom) / 2 - p.y); if (d < mejor) { mejor = d; t = i; } });
+      const g = grupos[t];
+      const paso = (g.bottom - g.top) / 8;
+      if (mejor > paso * 9) return;
+      const li = Math.floor(t / nV);
+      const vi = t % nV;
+      const clave = CLAVES.find((x) => x.id === pent[vi].clave) || CLAVES[0];
+      const idx = clave.base + Math.round((g.bottom - p.y) / paso);
+      const nota = { letra: LET[((idx % 7) + 7) % 7], oct: Math.floor(idx / 7), alt: '' };
+      const pos = info.filter((n) => n.v === vi && (n.li < li || (n.li === li && (n.x1 + n.x2) / 2 < p.x))).reduce((mx, n) => Math.max(mx, n.k + 1), 0);
+      if (tab === 'silencios') insertarEn(vi, pos, { tipo: 'r', dur: durEf });
+      else {
+        try { tonoMidi(midiDe(nota, km)); } catch (er) {}
+        insertarEn(vi, pos, { tipo: 'n', ...nota, dur: durEf, acorde: acorde.trim() });
+        setAcorde('');
+      }
+      activar(vi);
+    } catch (er) {
+      setAviso('Toca el piano de abajo para escribir.');
+    }
+  };
 
   const guardar = async () => {
-    if (!notas.length && abcFinal === abc) return setAviso('Agrega al menos una nota.');
+    if (!hayNotas && abcFinal === abc) return setAviso('Agrega al menos una nota.');
     try {
       if (origen) {
         await guardarCanto({ ...origen, partitura: [...origen.partitura, { id: 'abc' + Date.now().toString(36), tipo: 'abc', fuente: abcFinal }] });
@@ -300,7 +364,7 @@ export default function Componer({ cantoId }) {
   };
 
   // ---- fila 2 según pestaña
-  const nSel = sel !== null ? notas[sel] : null;
+  const nSel = sel && pent[sel.v] ? pent[sel.v].notas[sel.k] : null;
   const subfila = () => {
     switch (tab) {
       case 'play':
@@ -334,8 +398,8 @@ export default function Componer({ cantoId }) {
       case 'acordes':
         return (
           <View style={s.sub}>
-            <TextInput value={acorde} onChangeText={setAcorde} placeholder={sel !== null ? 'Acorde para la nota (ej. Am)' : 'Acorde para la próxima nota (ej. Am)'} placeholderTextColor={c.muted} style={s.campo} autoCapitalize="none" />
-            {sel !== null && <Btn texto="Poner" onPress={() => { cambiar((n) => ({ ...n, acorde: acorde.trim() })); setAcorde(''); }} />}
+            <TextInput value={acorde} onChangeText={setAcorde} placeholder={nSel ? 'Acorde para la nota (ej. Am)' : 'Acorde para la próxima nota (ej. Am)'} placeholderTextColor={c.muted} style={s.campo} autoCapitalize="none" />
+            {!!nSel && <Btn texto="Poner" onPress={() => { cambiar((n) => ({ ...n, acorde: acorde.trim() })); setAcorde(''); }} />}
           </View>
         );
       case 'artic':
@@ -364,7 +428,7 @@ export default function Componer({ cantoId }) {
     silencios: 'SILENCIOS · ' + NOMBRE_DUR(dur, punto).toUpperCase(),
   }[tab] || (PESTANAS.find((p) => p.id === tab) || {}).est;
 
-  const editar = sel !== null && notas.length > 0 && tab !== 'ajustes' && tab !== 'play';
+  const editar = !!nSel && tab !== 'ajustes' && tab !== 'play';
   const tabsBar = (
     <View style={s.tabs}>
       {PESTANAS.map((p, i) => (
@@ -414,8 +478,28 @@ export default function Componer({ cantoId }) {
             <View style={s.fila}>{Object.keys(COMPASES).map((k) => <Btn key={k} texto={k} onPress={() => setCompas(k)} activo={compas === k} />)}</View>
             <Text style={s.et}>Tonalidad</Text>
             <View style={s.fila}>{TONOS.map((k) => <Btn key={k} texto={transponerTono(k, 0, 'latino')} onPress={() => setTono(k)} activo={tono === k} />)}</View>
-            <Text style={s.et}>Instrumento (sonido)</Text>
-            <View style={s.fila}>{INSTRUMENTOS_MIDI.map((x) => <Btn key={x.prog} texto={x.nombre} onPress={() => setProg(x.prog)} activo={prog === x.prog} />)}</View>
+            <Text style={s.et}>Pentagramas (toca uno para escribir en él)</Text>
+            {pent.map((p, i) => (
+              <View key={i} style={[s.penta, act === i && { borderColor: c.gold }]}>
+                <Pressable onPress={() => activar(i)} style={s.pentaCab}>
+                  <Text style={s.pentaTit}># {i + 1}  {(INSTRUMENTOS_MIDI.find((x) => x.prog === p.prog) || INSTRUMENTOS_MIDI[0]).nombre}</Text>
+                  <View style={s.fila}>
+                    <Btn ico="chevron-up" onPress={() => i > 0 && (setPent((P) => { const n = [...P]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; }), setAct(i - 1), setSel(null))} etiqueta="Subir pentagrama" />
+                    <Btn ico="chevron-down" onPress={() => i < pent.length - 1 && (setPent((P) => { const n = [...P]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; return n; }), setAct(i + 1), setSel(null))} etiqueta="Bajar pentagrama" />
+                    {pent.length > 1 && <Btn ico="trash-can-outline" onPress={() => { setPent((P) => P.filter((_, j) => j !== i)); setAct(0); setSel(null); }} etiqueta="Quitar pentagrama" />}
+                  </View>
+                </Pressable>
+                <Text style={s.et}>Clave</Text>
+                <View style={s.fila}>{CLAVES.map((cl) => <Btn key={cl.id} texto={cl.nombre} onPress={() => { setPent((P) => P.map((q, j) => (j === i ? { ...q, clave: cl.id } : q))); if (act === i) setOct(cl.id === 'bass' ? 2 : 4); }} activo={p.clave === cl.id} />)}</View>
+                <Text style={s.et}>Sonido</Text>
+                <View style={s.fila}>{INSTRUMENTOS_MIDI.map((x) => <Btn key={x.prog} texto={x.nombre} onPress={() => setPent((P) => P.map((q, j) => (j === i ? { ...q, prog: x.prog } : q)))} activo={p.prog === x.prog} />)}</View>
+              </View>
+            ))}
+            {pent.length < 4 && (
+              <View style={{ marginTop: 10 }}>
+                <Btn ico="plus" texto="Agregar pentagrama" onPress={() => { setPent((P) => [...P, { clave: P.length === 1 ? 'bass' : 'treble', prog: P[0].prog, notas: [] }]); setAct(pent.length); setOct(pent.length === 1 ? 2 : 4); }} />
+              </View>
+            )}
             <Text style={s.et}>Letra (sílabas separadas con guion: A-ve Ma-rí-a)</Text>
             <TextInput value={letra} onChangeText={setLetra} multiline placeholder="Letra opcional" placeholderTextColor={c.muted} style={[s.input, { minHeight: 70, textAlignVertical: 'top' }]} />
             <Text style={s.et}>¿Ya tienes el código ABC? Pégalo aquí (reemplaza lo escrito)</Text>
@@ -423,7 +507,7 @@ export default function Componer({ cantoId }) {
             <View style={[s.fila, { marginTop: 14 }]}>
               <Btn ico="download" texto=".abc" onPress={() => descargar(nombreArchivo + '.abc', abcFinal, 'text/plain')} />
               <Btn ico="download" texto=".mid" onPress={exportarMidi} />
-              <Btn ico="trash-can-outline" texto="Borrar todo" onPress={() => { setNotas([]); setSel(null); }} />
+              <Btn ico="trash-can-outline" texto="Borrar todo" onPress={() => { setPent((P) => P.map((p) => ({ ...p, notas: [] }))); setSel(null); }} />
             </View>
             <View style={{ marginTop: 16 }}><BotonDorado texto="LISTO" onPress={() => setTab('notas')} /></View>
           </View>
@@ -432,7 +516,7 @@ export default function Componer({ cantoId }) {
         <View style={[s.hoja, tab === 'ajustes' && { display: 'none' }]}>
           <Text style={s.tituloHoja}>{titulo || 'Sin título'}</Text>
           <Text style={s.subHoja}>♩ = {bpm} · {compas} · {transponerTono(tono, 0, 'latino')}</Text>
-          {React.createElement('div', { ref: caja, style: { width: '100%', minHeight: 120 } })}
+          {React.createElement('div', { ref: caja, onClick: alClic, style: { width: '100%', minHeight: 120, cursor: 'crosshair' } })}
         </View>
         {!!aviso && <Text style={s.aviso}>{aviso}</Text>}
         {!!origen && origen.partitura.some((x) => x.tipo === 'foto' || x.tipo === 'imagen') && tab !== 'ajustes' && (
@@ -454,7 +538,7 @@ export default function Componer({ cantoId }) {
           )}
         </View>
       )}
-      <View style={s.estado}><Text style={s.estadoTxt}>{estado}{sel !== null && notas[sel] ? ' · nota ' + (sel + 1) + ' de ' + notas.length : ''}</Text></View>
+      <View style={s.estado}><Text style={s.estadoTxt}>{estado}{' · pentagrama ' + (act + 1) + (nSel ? ' · nota ' + (sel.k + 1) : '')}</Text></View>
     </View>
   );
 }
@@ -482,6 +566,9 @@ const s = StyleSheet.create({
   estadoTxt: { color: c.muted, fontSize: 11, letterSpacing: 0.6 },
   aviso: { color: c.text, backgroundColor: c.card, borderRadius: 10, padding: 12, margin: 8, fontSize: 13, lineHeight: 19 },
   panel: { padding: 16 },
+  penta: { backgroundColor: c.deep, borderRadius: 12, borderWidth: 1.5, borderColor: c.border, padding: 12, marginTop: 8 },
+  pentaCab: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  pentaTit: { color: c.text, fontSize: 15, fontWeight: '700' },
   input: { backgroundColor: c.card, color: c.text, borderRadius: 12, padding: 12, fontSize: 16, borderWidth: 1, borderColor: c.border, marginTop: 8 },
   et: { color: c.muted, fontSize: 13, marginTop: 14, marginBottom: 6 },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
