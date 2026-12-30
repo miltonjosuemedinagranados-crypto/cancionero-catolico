@@ -30,13 +30,21 @@ Deno.serve(async (req) => {
         'Si hay varias páginas, continúa en un solo tune. Si hay varias voces, transcribe solo la melodía principal (voz superior). ' +
         'No inventes lo que no se vea. Responde ÚNICAMENTE con el ABC, sin explicaciones ni bloques de código.',
     });
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { temperature: 0.1, maxOutputTokens: 8000 } }),
-    });
-    const d = await r.json();
-    if (!r.ok) return resp({ error: (d && d.error && d.error.message) || 'Error de la IA.' }, 502);
+    const modelos = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].filter(Boolean) as string[];
+    let d: any = null;
+    let ultimoError = 'Error de la IA.';
+    for (const m of modelos) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { temperature: 0.1, maxOutputTokens: 8000 } }),
+      });
+      const j = await r.json();
+      if (r.ok) { d = j; break; }
+      ultimoError = (j && j.error && j.error.message) || ultimoError;
+      if (r.status !== 404 && r.status !== 400) break; // solo se prueba otro modelo si éste no existe o no está disponible
+    }
+    if (!d) return resp({ error: ultimoError }, 502);
     let abc = (((d.candidates || [])[0] || {}).content || {}).parts?.map((p: { text?: string }) => p.text || '').join('') || '';
     abc = abc.replace(/^```[a-z]*\n?/i, '').replace(/```\s*$/, '').trim();
     return resp({ abc });
